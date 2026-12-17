@@ -274,6 +274,7 @@
   }
   function openPhoneModal() {
     const G = EV.State.G; $("phoneDot").classList.remove("on");
+    if (!G.pendingPhoneChat) pushBongPhoneMsg();
     openModal("📱 Điện Thoại", ["Nhắn với Bông", `Hộp thư khác${G.trapMsg?" (1)":""}`], (body, idx) => {
       if (idx === 0) {
         const cur = G.pendingPhoneChat;
@@ -295,6 +296,43 @@
               else { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, xu:15}); EV.Audio.voice("giggle"); say(o.r); toast(`💌 +${o.aff} 💖`); }
               $("sheetTabs").children[0].click();
             };
+            $("phR").appendChild(b);
+          });
+        } else if ($("newPh")) {
+          $("newPh").onclick = () => { pushBongPhoneMsg(); $("sheetTabs").children[0].click(); };
+        }
+      } else {
+        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn chờ nào.</div></div>`; return; }
+        const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
+        body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><div class="iart">${ava}</div><div><div class="info-tag">${tr.from}</div><div class="info-desc">"${tr.text}"</div></div></div><div class="choice-col" id="npcRep"></div>`;
+        
+        // Nút Hẹn Gặp Riêng nếu là tin nhắn rủ đi chơi từ NPC Nữ phụ
+        if (["khahan", "baongoc", "thanhhang"].includes(tr.npcId) && (tr.text.includes("mời") || tr.text.includes("đi") || tr.text.includes("ăn"))) {
+            const btnMeet = document.createElement("button"); btnMeet.className = "choice-btn"; 
+            btnMeet.innerHTML = `🤫 Đồng ý hẹn gặp riêng trực tiếp (Trốn Bông)`;
+            btnMeet.style.borderColor = "rgba(255,36,78,.6)"; btnMeet.style.color = "#ff4769";
+            btnMeet.onclick = () => {
+                if (!EV.Engine.useAP(1)) return;
+                G.trapMsg = null; closeModal();
+                EV.NPCs.showNpcScene(tr.npcId, "cafe"); // Gọi module NPCs ra màn hình
+            };
+            $("npcRep").appendChild(btnMeet);
+        }
+
+        tr.opts.forEach(o => {
+          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
+          b.onclick = () => {
+            if (!G.seenNpc.includes(tr.id)) G.seenNpc.push(tr.id);
+            G.trapMsg = null; closeModal();
+            EV.Engine.applyDelta({aff:o.aff, tru:o.tru, jea:o.jea, obs:o.obs, xu:o.xu, hrt:o.hrt, ang:o.cause?28:0}, o.cause ? {cause:o.cause} : {});
+            if (o.cause) { EV.Audio.horrorBoom(); toast("🖤 Cẩn thận! Bông đang để ý tin nhắn đó…"); }
+            if (o.r) say(o.r);
+          };
+          $("npcRep").appendChild(b);
+        });
+      }
+    });
+  }
             $("phR").appendChild(b);
           });
         } else if ($("newPh")) {
@@ -529,6 +567,7 @@
             renderLocationScene();
             EV.Engine.applyDelta({aff:12, tru:3, moo:12, ene:-10});
             checkMilestoneTriggers();
+            if (!EV.NPCs.checkMapEncounter(loc.id)) checkMilestoneTriggers();
           }, 1900);
         };
         $("mpG").appendChild(c);
