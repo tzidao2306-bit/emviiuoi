@@ -117,7 +117,7 @@
     else if (s.anger >= 16 || s.hurt >= 18) next = "mildPout";
     else if (G.blush >= 45) next = "shy";
     else if (G.care.mood >= 82 && G.lv >= 4) next = G.lv >= 6 ? "clingy" : "happy";
-    else if (G.care.mood >= 65) next = "happy";
+    else if (G.care.mood >= 88) next = "happy";
     G.moodState = next;
 
     // Đổi sắc thái nhạc theo tâm trạng & buổi
