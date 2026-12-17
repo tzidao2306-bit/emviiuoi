@@ -303,7 +303,36 @@
       } else {
         if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn mới nào từ bạn bè hay NPC.</div></div>`; return; }
         const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
+       } else {
+        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn chờ nào.</div></div>`; return; }
+        const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
         body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><div class="iart">${ava}</div><div><div class="info-tag">${tr.from}</div><div class="info-desc">"${tr.text}"</div></div></div><div class="choice-col" id="npcRep"></div>`;
+        
+        // Nút Hẹn Gặp Riêng nếu là tin nhắn rủ đi chơi từ NPC Nữ phụ
+        if (["khahan", "baongoc", "thanhhang"].includes(tr.npcId) && tr.text.includes("mời") || tr.text.includes("đi")) {
+            const btnMeet = document.createElement("button"); btnMeet.className = "choice-btn"; 
+            btnMeet.innerHTML = `🤫 Đồng ý hẹn gặp riêng trực tiếp (Trốn Bông)`;
+            btnMeet.style.borderColor = "#ff335c"; btnMeet.style.color = "#ff335c";
+            btnMeet.onclick = () => {
+                if (!EV.Engine.useAP(1)) return;
+                G.trapMsg = null; closeModal();
+                EV.NPCs.showNpcScene(tr.npcId, "cafe"); // Gọi NPC ra!
+            };
+            $("npcRep").appendChild(btnMeet);
+        }
+
+        tr.opts.forEach(o => {
+          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
+          b.onclick = () => {
+            if (!G.seenNpc.includes(tr.id)) G.seenNpc.push(tr.id);
+            G.trapMsg = null; closeModal();
+            EV.Engine.applyDelta({aff:o.aff, tru:o.tru, jea:o.jea, obs:o.obs, xu:o.xu, hrt:o.hrt, ang:o.cause?28:0}, o.cause ? {cause:o.cause} : {});
+            if (o.cause) { EV.Audio.horrorBoom(); toast("🖤 Cẩn thận! Bông đang để ý tin nhắn đó…"); }
+            if (o.r) say(o.r);
+          };
+          $("npcRep").appendChild(b);
+        });
+      }
         tr.opts.forEach(o => {
           const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
           b.onclick = () => {
