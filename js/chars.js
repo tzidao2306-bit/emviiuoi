@@ -249,13 +249,13 @@
       lb.setAttribute("fill",RT.lipCol);lb.setAttribute("opacity",sc?RT.lipOp*.42:RT.lipOp);
       mf.setAttribute("opacity","0");mt.setAttribute("opacity","0");pu.setAttribute("opacity","0");
       ls.setAttribute("opacity",sc?".2":".72");ls.setAttribute("cy","138.8");
-      if(["happy","tickle","smile_closed","starry"].includes(e)){
-        mf.setAttribute("d","M191.8 135.4 Q200 133.8 208.2 135.4 Q205.8 144 200 144 Q194.2 144 191.8 135.4 Z");mf.setAttribute("opacity",".96");
-        mt.setAttribute("d","M192.8 135.6 Q200 134.4 207.2 135.6 L206.4 137.5 Q200 137.9 193.6 137.5 Z");mt.setAttribute("opacity",".94");
-        lb.setAttribute("opacity",".35");ml.setAttribute("d","M191.8 135.4 Q200 144 208.2 135.4");ls.setAttribute("cy","141.6");
-      } else if(e==="openHappy"||e==="smile_soft"){
-        lb.setAttribute("d","M193 135.8 Q200 134.4 207 135.8 Q200 142.8 193 135.8 Z");
-        ml.setAttribute("d","M193.5 136 Q200 141.5 206.5 136");
+      if(["happy","smile_closed","starry","openHappy","smile_soft"].includes(e)){
+        lb.setAttribute("d","M194 136 Q200 135 206 136 Q200 142.2 194 136 Z");
+        lb.setAttribute("opacity",".68");
+        ml.setAttribute("d","M194 136.2 Q200 141.4 206 136.2");ls.setAttribute("cy","139.6");
+      } else if(e==="tickle"){
+        mf.setAttribute("d","M194.8 136 Q200 135 205.2 136 Q203.8 141.6 200 141.6 Q196.2 141.6 194.8 136 Z");mf.setAttribute("opacity",".88");
+        lb.setAttribute("opacity",".35");ml.setAttribute("d","M194.8 136 Q200 141.6 205.2 136");ls.setAttribute("cy","140.4");
       } else if(e==="lightKiss"||e==="chewOpen"||e==="surprised"||e==="yan_wide"||e==="yan_hollow"){
         mf.setAttribute("d","M195.8 137.2 A4.2 3.5 0 1 0 204.2 137.2 A4.2 3.5 0 1 0 195.8 137.2 Z");mf.setAttribute("opacity",".84");
         ml.setAttribute("d","M195.8 137.2 A4.2 3.5 0 1 0 204.2 137.2 A4.2 3.5 0 1 0 195.8 137.2 Z");ls.setAttribute("cy","139.8");
