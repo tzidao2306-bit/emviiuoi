@@ -671,7 +671,15 @@
     });
   }
 
-  function showEndingCard(endObj) { EV.Cutscene.showAnimatedEnding(endObj); }
+  function showEndingCard(endObj) {
+    if (EV.Cutscene && typeof EV.Cutscene.showAnimatedEnding === "function") {
+      EV.Cutscene.showAnimatedEnding(endObj);
+    } else {
+      const scr = $("endingScreen"); if (!scr) return;
+      scr.innerHTML = `<div style="padding:20px;text-align:center"><div style="font-size:1.1rem;font-weight:900;color:#ff4d7d;margin-bottom:8px">${endObj.title}</div><div style="font-size:.82rem;line-height:1.5">${endObj.desc}</div><button class="choice-btn" style="margin-top:14px;text-align:center" onclick="location.reload()">↺ Chơi lại</button></div>`;
+      scr.classList.add("show");
+    }
+  }
 
   function takePolaroidPhoto() {
     EV.Audio.snap(); const G = EV.State.G, loc = EV.World.LOCATIONS.find(x => x.id === G.location) || EV.World.LOCATIONS[0];
