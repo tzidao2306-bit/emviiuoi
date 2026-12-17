@@ -60,9 +60,11 @@
     const sh = W.WARDROBE.shoes.find(x => x.id === G.eq.shoes) || W.WARDROBE.shoes[0];
     const shO = W.buildFittedSvg("shoes", sh.sty, sh.c1, sh.c2);
     $("stockingLayer").innerHTML = shO.stock || ""; $("shoesLayer").innerHTML = shO.shoe || "";
+
     const ac = W.WARDROBE.acc.find(x => x.id === G.eq.acc) || W.WARDROBE.acc[0];
     const aO = W.buildFittedSvg("acc", ac.sty, ac.c1, ac.c2);
     $("headAccLayer").innerHTML = aO.h; $("neckAccLayer").innerHTML = aO.n;
+
     const lp = W.BEAUTY.lip.find(x => x[0] === G.mk.lip) || W.BEAUTY.lip[0];
     RT.lipCol = lp[3]; RT.lipOp = lp[4]; EV.Chars.Char.updateMouth(RT.tempTimer > 0 ? RT.tempExpr : RT.expr);
     const bl = W.BEAUTY.blush.find(x => x[0] === G.mk.blush) || W.BEAUTY.blush[0];
@@ -100,25 +102,60 @@
     });
   }
 
-  function triggerHotspot(fn, loc) {
-    EV.Audio.unlock();
-    if (fn === "mg_boba") openBobaMinigame();
-    else if (fn === "mg_claw") openClawMinigame();
-    else if (fn === "open_food") openFoodModal();
-    else if (fn === "open_salon") openSalonModal();
-    else if (fn === "open_cinema") openCinemaPicker();
-    else if (fn === "open_pets") $("actPetSys").click();
-    else if (fn === "open_gifts") $("actGift").click();
-    else if (fn === "open_intimate") $("actIntimate").click();
-    else if (fn === "do_snap") takePolaroidPhoto();
-    else {
-      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("happy", 1.2);
-      EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
-      say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
+  function setMode(m) {
+    const RT = EV.Chars.RT; RT.mode = m;
+    ["actKiss","actPet"].forEach(id => $(id).classList.toggle("active", (id === "actKiss" && m === "kiss") || (id === "actPet" && m === "pet")));
+    $("toolHud").classList.toggle("show", m === "bath" || m === "dry");
+    EV.Chars.Char.setBathing(m === "bath");
+    if (m === "bath") {
+      RT.bathSub = "rub"; RT.bathProg = 0;
+      $("toolHud").innerHTML = `<span>🫧 Chăm sóc trong phòng tắm</span><button class="tool-cta" id="bDoneBtn">🚿 Tắm xong</button>`;
+      $("bDoneBtn").onclick = e => {
+        e.stopPropagation(); EV.State.G.justBathed = true;
+        EV.Engine.applyDelta({hyg:100, moo:20, aff:16, itm:8, xu:30}, {spamKey:"bath"});
+        setMode("view"); say("Sạch thơm mùi hoa đào rồi nè {bCall}~");
+      };
+      say("Nước ấm quá~ chạm vuốt bọt cho em đi~");
+    } else if (m === "dry") {
+      $("toolHud").innerHTML = `<span id="toolTxt">💨 Sấy tóc: 0%</span><button class="tool-cta" id="toolCta">Xong</button>`;
+      $("toolCta").onclick = () => setMode("view");
     }
   }
 
-  // --- HÀM CHẠM / XOA & HÔN ---
+  function refreshUI() {
+    const G = EV.State.G, E = EV.Engine, L = E.lvObj(), sl = E.TIME_SLOTS[G.timeSlot] || E.TIME_SLOTS[0], w = E.WEATHERS.find(x => x.id === G.weather) || E.WEATHERS[0], mt = E.MOOD_META[G.moodState] || E.MOOD_META.peaceful;
+    const effTheme = (G.autoDarkTheme && (G.moodState === "obsessed" || G.moodState === "jealous")) ? "t-iron" : G.theme;
+    applyTheme(effTheme);
+
+    $("lvSeal").textContent = `Lv.${L.lv}`; $("lvName").textContent = `${L.ico} ${L.name}`;
+    $("timeLine").textContent = `Ngày ${G.day} · ${sl.ico} ${sl.name} · ${w.name} ${w.temp}°C`;
+    $("coinVal").textContent = G.coins; $("weatherMini").textContent = `${w.name} ${w.temp}°C`;
+    $("apTxt").textContent = `${G.ap}/${G.maxAp}`; $("streakTxt").textContent = `🔥 ${G.streak} ngày`;
+    $("apGems").innerHTML = Array.from({length:G.maxAp}, (_, i) => `<span class="gem ${i < G.ap ? "on" : ""}"></span>`).join("");
+
+    $("moodChip").textContent = G.sick ? "🤒 Cảm nhẹ" : mt.label;
+    $("kissChip").textContent = `💋 ${G.kissCount}`;
+    $("timeTint").style.background = sl.tint;
+    const sb = (v, b, vl) => { $(v).textContent = Math.round(vl) + "%"; $(b).style.width = vl + "%"; };
+    sb("cHunVal","cHunBar",G.care.hunger); sb("cMoodVal","cMoodBar",G.care.mood); sb("cHygVal","cHygBar",G.care.hygiene); sb("cEneVal","cEneBar",G.care.energy);
+
+    $("actKiss").classList.toggle("locked", G.lv < 5);
+    $("actHold").classList.toggle("locked", G.lv < 2);
+    $("actIntimate").classList.toggle("locked", G.lv < 7);
+    $("actPetSys").classList.toggle("locked", G.lv < 2);
+    $("actMap").classList.toggle("locked", G.stats.affection < 80 && G.lv < 2);
+
+    const up = ["mildPout","angry","hurt","furious","jealous","cold"].includes(G.moodState);
+    $("reconcileBar").classList.toggle("show", up);
+    if (up) {
+      $("recBannerTxt").textContent = `${mt.label} — Bông quay mặt đi…`;
+      $("speechBox").textContent = G.moodState === "jealous" ? "\"...Đừng chạm vào em. Lại gần con nhỏ kia đi.\"" : "\"...\" (Bông im lặng quay mặt sang chỗ khác)";
+      $("chatPromptBar").classList.remove("show");
+    }
+    E.updateBPM();
+  }
+
+  // CÁC HÀM XỬ LÝ SỰ KIỆN, CHẠM, HÔN, ĐIỆN THOẠI (TOÀN BỘ ĐẶT Ở SCOPE GỐC)
   const fxList = [], fxCanvas = $("fxCanvas"), fctx = fxCanvas.getContext("2d");
   function resizeFx() { const dpr = Math.min(window.devicePixelRatio || 1, 2); fxCanvas.width = $("stage").clientWidth * dpr; fxCanvas.height = $("stage").clientHeight * dpr; fctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   window.addEventListener("resize", resizeFx); resizeFx();
@@ -162,132 +199,29 @@
     say(isHold ? pickFresh("kh", ["Ưm… ha~ anh hôn sâu quá… tim em đập loạn mất rồi…","Ha~ môi anh ấm quá, chân em nhũn ra luôn rồi…","Ưm… đừng rời ra vội, hôn em thêm chút nữa đi…"]) : pickFresh("kl", ["Chụt~ tự dưng hôn làm người ta ngại quá đi~","Á… hôn bất ngờ thế tim hẫng một nhịp rồi nè!","Hôn bên kia nữa cho đều đi anh hư~"]));
   }
 
-  function openSalonModal() {
-    const G = EV.State.G, W = EV.World;
-    openModal("💇‍♀️ Salon Tóc", ["Đen / Tối","Nâu & Thời trang"], (body, idx) => {
-      const list = idx === 0 ? W.SALON_HAIR.slice(0, 9) : W.SALON_HAIR.slice(9);
-      body.innerHTML = `<div class="item-grid" id="hrG"></div>`;
-      list.forEach(h => {
-        const own = G.owned.includes(h.id) || h.price === 0, lock = G.lv < h.lv && !own, eq = G.eq.hair === h.id;
-        const c = document.createElement("div"); c.className = `icard${eq?" eq":""}${lock?" locked":""}`;
-        c.innerHTML = `<div class="iart">${W.svgWearArt("hair", h.c1, h.c0)}</div><div class="iinfo"><div class="iname">${h.name}</div><div class="isub"><span>${lock?`🔒 Lv.${h.lv}`:(eq?"✔ Đang để":`Lv.${h.lv}`)}</span><span class="iprice">${own?"Đổi":`🪙 ${h.price}`}</span></div></div>`;
-        c.onclick = () => {
-          if (lock) { toast(`🔒 Cần Lv.${h.lv}!`); return; }
-          if (!own) { if (G.coins < h.price) { toast("Thiếu Xu!"); return; } G.coins -= h.price; G.owned.push(h.id); EV.Audio.coin(); EV.Engine.applyDelta({aff:10, moo:10}); }
-          G.eq.hair = h.id; applyAppearance(); EV.Engine.Save.autoSave(); say(`Kiểu [${h.name}] hợp với {bSelf} lắm đúng không~`); $("sheetTabs").children[idx].click();
-        };
-        $("hrG").appendChild(c);
-      });
-    });
-  }
-
-  function openBobaMinigame() {
-    const G = EV.State.G, ings = ["🧋 Trân châu","🥛 Sữa tươi","🍯 Đường đen","🍵 Trà Matcha","🧀 Kem cheese"];
-    const ord = ["🧋 Trân châu","🥛 Sữa tươi","🍯 Đường đen"]; let step = 0;
-    openModal("🧋 Pha Trà Sữa (⚡ 1 Lượt)", null, body => {
-      function draw() {
-        body.innerHTML = `<div class="mg-arena"><div class="info-tag">Pha: Sữa tươi trân châu đường đen</div><div style="margin:8px 0;font-weight:700">${ord.map((s,i)=>i<step?`✔ ${s}`:(i===step?`<b>[${s}]</b>`:s)).join(" → ")}</div><div class="item-grid" id="ingG"></div></div>`;
-        shuffle(ings).forEach(ing => {
-          const b = document.createElement("button"); b.className = "choice-btn"; b.style.textAlign = "center"; b.textContent = ing;
-          b.onclick = () => {
-            if (ing === ord[step]) { step++; EV.Audio.coin(); if (step >= ord.length) { if (!EV.Engine.useAP(1)) return; const pay = 85 + G.lv * 10; EV.Engine.applyDelta({xu:pay, aff:10, moo:10}); closeModal(); say("Ngon đúng vị luôn!! Cảm ơn pha cho {bSelf} nhé~"); toast(`🧋 +${pay} 🪙`); } else draw(); }
-            else { step = 0; EV.Audio.voice("ho"); toast("❌ Nhầm thứ tự rồi!"); draw(); }
-          };
-          $("ingG").appendChild(b);
+  function handleHandHold() {
+    const G = EV.State.G;
+    if (G.lv < 2) { EV.Audio.voice("ho"); toast("🔒 Cần đạt Lv.2 mới nắm tay Bông được!"); say("Ơ… tụi mình mới quen mà sao nắm tay tự nhiên thế!"); return; }
+    if (EV.Engine.isBlocked("touch")) { toast("💢 Hãy dỗ Bông trước đã!"); return; }
+    EV.Chars.RT.lastTouchAt = performance.now();
+    G.handHoldCount++; EV.Audio.touch(true); EV.Audio.voice("hm");
+    const ev = EV.Story.HAND_EVENTS.find(e => e.min <= G.lv && !G.seenHand.includes(e.id));
+    if (ev && Math.random() < .65) {
+      G.seenHand.push(ev.id);
+      openModal(ev.title, null, body => {
+        body.innerHTML = `<div class="info-card"><div class="info-desc">${EV.Engine.fmtBong(ev.desc)}</div></div><div class="choice-col" id="heB"></div>`;
+        ev.opts.forEach(o => {
+          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
+          b.onclick = () => { closeModal(); EV.Engine.applyDelta({aff:o.aff, tru:o.tru, itm:o.itm, bl:o.bl}, o.cause?{cause:o.cause}:{}); EV.Chars.Char.setTempExpr(o.aff>0?"blush":"pout", 1.5); say(o.r); };
+          $("heB").appendChild(b);
         });
-      }
-      draw();
-    });
-  }
-
-  function openClawMinigame() {
-    openModal("🧸 Máy Gắp Thú Bông", null, body => {
-      body.innerHTML = `<div class="mg-arena"><div class="info-tag">Canh đúng giữa con gấu rồi bấm Thả Gắp! (🪙 15/lượt)</div><div class="claw-track"><div class="claw-head" id="clawHead" style="left:50%;top:0">🪝</div><div class="claw-prize" id="clawPrize" style="left:52%">🧸</div></div><button class="b-cta" id="dropClawBtn" style="padding:9px 22px">🕹️ Thả Gắp!</button></div>`;
-      let pos = 15, dir = 1, act = true, raf = null; const tgt = 22 + Math.random() * 56; $("clawPrize").style.left = tgt.toFixed(1) + "%";
-      function anim() { if (!act || !$("clawHead")) return; pos += dir * 1.45; if (pos > 88 || pos < 12) dir *= -1; $("clawHead").style.left = pos.toFixed(1) + "%"; raf = requestAnimationFrame(anim); }
-      raf = requestAnimationFrame(anim);
-      $("dropClawBtn").onclick = () => {
-        if (!act) return; if (EV.State.G.coins < 15) { toast("Cần 15 🪙!"); return; }
-        EV.State.G.coins -= 15; act = false; cancelAnimationFrame(raf); $("clawHead").style.top = "82px";
-        setTimeout(() => {
-          if (Math.abs(pos - tgt) < 12) { EV.Audio.coin(); EV.Engine.applyDelta({xu:110, aff:14, moo:14}); closeModal(); say("Áaa gắp trúng rồi kìa!! Đỉnh quá đi!!"); toast("🧸 Trúng gấu +110 🪙!"); }
-          else { EV.Audio.voice("hu"); EV.Engine.applyDelta({xu:10}); toast("😅 Hụt xíu rồi! (+10 Xu)"); act = true; $("clawHead").style.top = "0"; raf = requestAnimationFrame(anim); }
-        }, 320);
-      };
-    });
-  }
-
-  function openCinemaPicker() {
-    openModal("🎬 Chọn Thể Loại Phim", null, body => {
-      body.innerHTML = `<div class="choice-col" id="mvP"></div>`;
-      [["👻 Phim Kinh Dị","Bông sợ quá bám chặt lấy tay áo bạn suốt buổi!",12,"blush"],["💕 Phim Tình Cảm","Ánh đèn rạp tối, hai bàn tay khẽ đan vào nhau cực ngọt!",16,"lightKiss"],["😂 Phim Hài Hước","Cả hai cười nghiêng ngả quên hết mệt mỏi!",14,"happy"]].forEach(([nm,rs,af,ex]) => {
-        const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = nm;
-        b.onclick = () => { closeModal(); EV.Chars.Char.setTempExpr(ex, 1.5); EV.Engine.applyDelta({aff:af, moo:14, itm:4}); say(rs); };
-        $("mvP").appendChild(b);
       });
-    });
-  }
-
-  function renderPetOnStage() {
-    const G = EV.State.G, b = $("petStageBox");
-    if (!G.petUnlocked || !G.activePet) { b.style.display = "none"; return; }
-    const p = EV.World.PET_BREEDS.find(x => x.id === G.activePet);
-    if (!p) { b.style.display = "none"; return; }
-    b.style.display = "block"; b.classList.toggle("hide-zoom", EV.Chars.RT.camera !== "full");
-    $("petSvg").innerHTML = EV.World.svgPetThumb(p);
-  }
-
-  function refreshUI() {
-    const G = EV.State.G, E = EV.Engine, L = E.lvObj(), sl = E.TIME_SLOTS[G.timeSlot] || E.TIME_SLOTS[0], w = E.WEATHERS.find(x => x.id === G.weather) || E.WEATHERS[0], mt = E.MOOD_META[G.moodState] || E.MOOD_META.peaceful;
-    const effTheme = (G.autoDarkTheme && (G.moodState === "obsessed" || G.moodState === "jealous")) ? "t-iron" : G.theme;
-    applyTheme(effTheme);
-
-    $("lvSeal").textContent = `Lv.${L.lv}`; $("lvName").textContent = `${L.ico} ${L.name}`;
-    $("timeLine").textContent = `Ngày ${G.day} · ${sl.ico} ${sl.name} · ${w.name} ${w.temp}°C`;
-    $("coinVal").textContent = G.coins; $("weatherMini").textContent = `${w.name} ${w.temp}°C`;
-    $("apTxt").textContent = `${G.ap}/${G.maxAp}`; $("streakTxt").textContent = `🔥 ${G.streak} ngày`;
-    $("apGems").innerHTML = Array.from({length:G.maxAp}, (_, i) => `<span class="gem ${i < G.ap ? "on" : ""}"></span>`).join("");
-
-    $("moodChip").textContent = G.sick ? "🤒 Cảm nhẹ" : mt.label;
-    $("kissChip").textContent = `💋 ${G.kissCount}`;
-    $("timeTint").style.background = sl.tint;
-    const sb = (v, b, vl) => { $(v).textContent = Math.round(vl) + "%"; $(b).style.width = vl + "%"; };
-    sb("cHunVal","cHunBar",G.care.hunger); sb("cMoodVal","cMoodBar",G.care.mood); sb("cHygVal","cHygBar",G.care.hygiene); sb("cEneVal","cEneBar",G.care.energy);
-
-    $("actKiss").classList.toggle("locked", G.lv < 5);
-    $("actHold").classList.toggle("locked", G.lv < 2);
-    $("actIntimate").classList.toggle("locked", G.lv < 7);
-    $("actPetSys").classList.toggle("locked", G.lv < 2);
-    $("actMap").classList.toggle("locked", G.stats.affection < 80 && G.lv < 2);
-
-    const up = ["mildPout","angry","hurt","furious","jealous","cold"].includes(G.moodState);
-    $("reconcileBar").classList.toggle("show", up);
-    if (up) {
-      $("recBannerTxt").textContent = `${mt.label} — Bông quay mặt đi…`;
-      $("speechBox").textContent = G.moodState === "jealous" ? "\"...Đừng chạm vào em. Lại gần con nhỏ kia đi.\"" : "\"...\" (Bông im lặng quay mặt sang chỗ khác)";
-      $("chatPromptBar").classList.remove("show");
+      return;
     }
-    E.updateBPM();
-  }
-
-  function setMode(m) {
-    const RT = EV.Chars.RT; RT.mode = m;
-    ["actKiss","actPet"].forEach(id => $(id).classList.toggle("active", (id === "actKiss" && m === "kiss") || (id === "actPet" && m === "pet")));
-    $("toolHud").classList.toggle("show", m === "bath" || m === "dry");
-    EV.Chars.Char.setBathing(m === "bath");
-    if (m === "bath") {
-      RT.bathSub = "rub"; RT.bathProg = 0;
-      $("toolHud").innerHTML = `<span>🫧 Chăm sóc trong phòng tắm</span><button class="tool-cta" id="bDoneBtn">🚿 Tắm xong</button>`;
-      $("bDoneBtn").onclick = e => {
-        e.stopPropagation(); EV.State.G.justBathed = true;
-        EV.Engine.applyDelta({hyg:100, moo:20, aff:16, itm:8, xu:30}, {spamKey:"bath"});
-        setMode("view"); say("Sạch thơm mùi hoa đào rồi nè {bCall}~");
-      };
-      say("Nước ấm quá~ chạm vuốt bọt cho em đi~");
-    } else if (m === "dry") {
-      $("toolHud").innerHTML = `<span id="toolTxt">💨 Sấy tóc: 0%</span><button class="tool-cta" id="toolCta">Xong</button>`;
-      $("toolCta").onclick = () => setMode("view");
-    }
+    EV.Chars.Char.setTempExpr("blush", 1.2);
+    EV.Engine.applyDelta({aff:8, tru:2, itm:4, bl:12, moo:8}, {spamKey:"hand_h"});
+    say(G.lv >= 7 ? "Tay anh ấm quá… em đan ngón tay chặt không buông đâu!" : "Ưm… tay {bCall} ấm thật đấy, nắm một lát thôi nha~");
+    toast("🤝 Nắm tay ấm áp! +8 💖");
   }
 
   function slotTimeStr(addMin = 0) {
@@ -377,202 +311,127 @@
     });
   }
 
-  function openFoodModal() {
-    const G = EV.State.G, W = EV.World;
-    openModal("🧋 Đồ Ăn & Thức Uống (⚡ 1 Lượt)", W.FOOD_CATS, (body, idx) => {
-      const list = W.FOODS.filter(f => f.cat === idx);
-      body.innerHTML = (G.sick ? `<button class="choice-btn" id="skBtn" style="margin-bottom:8px;border-color:#48b8ff;text-align:center">🤒 Bông đang cảm! Chăm bệnh (Không tốn lượt)</button>` : "") + `<div class="item-grid" id="fdG"></div>`;
-      if ($("skBtn")) $("skBtn").onclick = () => { closeModal(); openSickCareModal(); };
-      list.forEach(f => {
-        const wrongSlot = !f.slots.includes(G.timeSlot);
-        const c = document.createElement("div"); c.className = "icard" + (wrongSlot ? " locked" : "");
-        c.innerHTML = `<div class="iart">${W.svgFoodArt(f.kind, f.c1, f.c2)}</div><div class="iinfo"><div class="iname">${f.name}</div><div class="isub"><span>${wrongSlot?"⏰ Không đúng bữa":`No+${f.hun} 💖+${f.aff}`}</span><span class="iprice">🪙 ${f.price}</span></div></div>`;
-        c.onclick = () => {
-          if (wrongSlot) { toast("⏰ Món này không phục vụ vào buổi này!"); return; }
-          if (G.coins < f.price) { toast("Thiếu Xu!"); return; }
-          if (!EV.Engine.useAP(1)) return;
-          G.coins -= f.price; EV.Audio.coin(); closeModal();
-          if (f.hate) {
-            EV.Audio.voice("ho"); EV.Chars.Char.setTempExpr("disgust", 2.2);
-            EV.Engine.applyDelta({aff:f.aff, moo:f.moo, ang:24, hrt:12}, {cause:"bad_food"});
-            say(f.msg); toast("💢 Bông cực kỳ ghét món này!"); return;
-          }
-          EV.Audio.eat(f.kind==="boba"||f.kind==="milk"||f.kind==="juice" ? "sip" : "chew");
-          EV.Chars.Char.setTempExpr("chewPuff", 1.2);
-          setTimeout(() => { EV.Audio.eat("swallow"); EV.Chars.Char.setTempExpr("smile_soft", 1.2); }, 700);
-          EV.Engine.applyDelta({hun:f.hun, moo:f.moo, aff:f.aff, tru:f.fav?3:1, ang:-10});
-          say(f.fav ? `Áaa ${f.name} đúng gu {bSelf} luôn đó!! Ngon xỉu!!` : `Măm~ ${f.name} ngon ghê á, cảm ơn {bCall}~`);
-        };
-        $("fdG").appendChild(c);
-      });
-    });
-  }
-
-  function openClosetModal() {
-    const G = EV.State.G, W = EV.World;
-    EV.Chars.Char.setCamera("full");
-    openModal("👗 Tủ Đồ Đôi (Nữ & 30 Đồ Nam)", ["Váy bộ Nữ","Áo/Quần Nữ","Giày/PK Nữ","🧑 Đồ Nam (30)"], (body, idx) => {
-      if (idx === 3) {
-        const curBoy = W.BOY_OUTFITS.find(x => x.id === G.boyEq) || W.BOY_OUTFITS[0];
-        body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><svg viewBox="110 -50 180 420" width="76" height="115" style="background:rgba(255,255,255,.7);border-radius:10px">${EV.Chars.renderBoySvg(curBoy, 1)}</svg><div><div class="info-tag">Trang phục Bạn trai (1m80)</div><div class="info-desc">${curBoy.name}</div></div></div><div class="item-grid" id="boyG"></div>`;
-        W.BOY_OUTFITS.forEach(o => {
-          const own = G.boyOwned.includes(o.id) || o.price === 0, lock = G.lv < o.lv && !own, eq = G.boyEq === o.id;
-          const c = document.createElement("div"); c.className = `icard${eq?" eq":""}${lock?" locked":""}`;
-          c.innerHTML = `<div class="iart">${W.svgWearArt("top", o.top, o.pants)}</div><div class="iinfo"><div class="iname">${o.name}</div><div class="isub"><span>${lock?`🔒 Lv.${o.lv}`:(eq?"✔ Đang mặc":"Nam")}</span><span class="iprice">${own?"Mặc":`🪙 ${o.price}`}</span></div></div>`;
-          c.onclick = () => {
-            if (lock) { toast(`🔒 Cần Lv.${o.lv}!`); return; }
-            if (!own) { if (G.coins < o.price) { toast("Thiếu Xu!"); return; } G.coins -= o.price; G.boyOwned.push(o.id); EV.Audio.coin(); }
-            G.boyEq = o.id; EV.Engine.Save.autoSave(); toast(`🧑 Đã đổi: ${o.name}`); $("sheetTabs").children[3].click();
-          };
-          $("boyG").appendChild(c);
-        });
-        return;
-      }
-      const keyList = idx === 0 ? [["set", W.WARDROBE.set]] : (idx === 1 ? [["top", W.WARDROBE.top],["bottom", W.WARDROBE.bottom]] : [["shoes", W.WARDROBE.shoes],["acc", W.WARDROBE.acc]]);
-      body.innerHTML = `<div class="item-grid" id="clG"></div>`;
-      keyList.forEach(([k, list]) => list.forEach(it => {
-        const own = G.owned.includes(it.id) || it.price === 0, lock = G.lv < it.lv && !own;
-        const eq = (k==="set"&&G.eq.mode==="set"&&G.eq.set===it.id)||((k==="top"||k==="bottom")&&G.eq.mode==="sep"&&G.eq[k]===it.id)||((k==="shoes"||k==="acc")&&G.eq[k]===it.id);
-        const c = document.createElement("div"); c.className = `icard${eq?" eq":""}${lock?" locked":""}`;
-        c.innerHTML = `<div class="iart">${W.svgWearArt(k, it.c1||"#eee", it.c2||"#ccc")}</div><div class="iinfo"><div class="iname">${it.name}</div><div class="isub"><span>${lock?`🔒 Lv.${it.lv}`:(eq?"✔ Đang mặc":`Lv.${it.lv}`)}</span><span class="iprice">${own?"Mặc":`🪙 ${it.price}`}</span></div></div>`;
-        c.onclick = () => {
-          if (lock) { toast(`🔒 Cần Lv.${it.lv}!`); return; }
-          if (!own) { if (G.coins < it.price) { toast("Thiếu Xu!"); return; } G.coins -= it.price; G.owned.push(it.id); EV.Audio.coin(); EV.Engine.applyDelta({aff:10, moo:8}); }
-          if (k === "set") { G.eq.mode = "set"; G.eq.set = it.id; } else if (k === "top" || k === "bottom") { G.eq.mode = "sep"; G.eq[k] = it.id; } else G.eq[k] = it.id;
-          applyAppearance(); EV.Engine.Save.autoSave(); EV.Audio.voice("giggle"); say(`Bộ ${it.name} này đẹp quá ha~`); $("sheetTabs").children[idx].click();
-        };
-        $("clG").appendChild(c);
-      }));
-    });
-  }
-
-  function openBeautyModal() {
-    const G = EV.State.G, W = EV.World, inPriv = G.location === "bongroom" || G.justBathed;
-    openModal("💅 Làm Đẹp & Chăm Da", ["Mặt nạ & Sấy tóc","Son & Móng","Má & Lens"], (body, idx) => {
-      if (idx === 0) {
-        body.innerHTML = `<div class="info-card"><div class="info-desc">Đắp mặt nạ & sấy tóc chỉ thực hiện được khi ở <b>Phòng riêng của Bông</b> hoặc <b>vừa tắm xong</b> (từ Lv.6+).</div></div><div class="item-grid" id="mkG"></div><div class="choice-col" id="mkAct" style="margin-top:8px"></div>`;
-        W.FACE_MASKS.forEach(mk => {
-          const on = G.mk.mask === mk.id, c = document.createElement("div"); c.className = `icard${on?" eq":""}`;
-          c.innerHTML = `<div class="iart">${W.svgWearArt("mask", mk.col, mk.stroke)}</div><div class="iinfo"><div class="iname">${mk.name}</div><div class="isub"><span>${on?"✔ Đang đắp":"Dưỡng da"}</span><span class="iprice">🪙 ${mk.price}</span></div></div>`;
-          c.onclick = () => {
-            if (G.lv < 6 || !inPriv) { toast("🔒 Cần Lv.6+ và đang ở Phòng riêng hoặc vừa tắm xong!"); say("Đang ở ngoài đường ai lại đắp mặt nạ chứ?!"); return; }
-            if (G.coins < mk.price) { toast("Thiếu Xu!"); return; }
-            if (!EV.Engine.useAP(1)) return;
-            G.coins -= mk.price; G.mk.mask = mk.id; applyAppearance(); EV.Engine.applyDelta({aff:mk.aff, hyg:mk.hyg, moo:mk.moo}); closeModal(); say("Mát rượi luôn nè anh~ mặt nạ lên màu cưng ghê!");
-          };
-          $("mkG").appendChild(c);
-        });
-        if (G.mk.mask) {
-          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = "🧼 Tẩy trang / Gỡ mặt nạ làm sạch da";
-          b.onclick = () => { G.mk.mask = null; applyAppearance(); EV.Engine.Save.autoSave(); closeModal(); say("Gỡ mặt nạ ra da căng mướt mịn luôn nè~"); };
-          $("mkAct").appendChild(b);
-        }
-        const bd = document.createElement("button"); bd.className = "choice-btn"; bd.textContent = "💨 Sấy tóc bằng máy sấy ấm (Sau tắm / phòng riêng)";
-        bd.onclick = () => {
-          if (G.lv < 7 || (!G.justBathed && G.location !== "bongroom")) { toast("🔒 Chỉ sấy tóc được sau khi tắm xong hoặc ở Phòng riêng (Lv.7+)!"); say("Tóc đang khô ráo ở ngoài đường sấy làm gì hả anh?!"); return; }
-          closeModal(); setMode("dry"); EV.Chars.RT.dryProg = 0; say("Ưm… máy sấy ấm quá, sấy nhẹ cho em đi anh~");
-        };
-        $("mkAct").appendChild(bd);
-      } else if (idx === 1) {
-        body.innerHTML = `<div class="item-grid" id="nlG"></div>`;
-        [...W.BEAUTY.lip.map(x=>["lip",x]), ...W.BEAUTY.nail.map(x=>["nail",x])].forEach(([tp, it]) => {
-          const own = G.owned.includes(it[0]) || it[2] === 0, eq = tp==="lip" ? G.mk.lip===it[0] : G.eq.nail===it[0];
-          const c = document.createElement("div"); c.className = `icard${eq?" eq":""}`;
-          c.innerHTML = `<div class="iart">${W.svgWearArt(tp, it[3]||it[2], "#fff")}</div><div class="iinfo"><div class="iname">${it[1]}</div><div class="isub"><span>${eq?"✔ Đang dùng":(tp==="lip"?"Son":"Móng")}</span><span class="iprice">${own?"Dùng":`🪙 ${it[2]}`}</span></div></div>`;
-          c.onclick = () => {
-            const pr = it[2]; if (!own) { if (G.coins < pr) { toast("Thiếu Xu!"); return; } G.coins -= pr; G.owned.push(it[0]); EV.Audio.coin(); }
-            if (tp === "lip") G.mk.lip = it[0]; else G.eq.nail = it[0];
-            applyAppearance(); EV.Engine.Save.autoSave(); $("sheetTabs").children[1].click();
-          };
-          $("nlG").appendChild(c);
-        });
-      } else {
-        body.innerHTML = `<div class="item-grid" id="mlG"></div>`;
-        [...W.BEAUTY.blush.map(b=>["blush",b[0],b[1],b[2],b[3]]), ...W.BEAUTY.lens.map(ln=>["lens",ln[0],ln[1],ln[2],ln[3][2]])].forEach(([k,id,nm,pr,col]) => {
-          const own = G.owned.includes(id) || pr === 0, eq = G.mk[k] === id;
-          const c = document.createElement("div"); c.className = `icard${eq?" eq":""}`;
-          c.innerHTML = `<div class="iart">${W.svgWearArt(k==="lens"?"eye":"blush", col, "#fff")}</div><div class="iinfo"><div class="iname">${nm}</div><div class="isub"><span>${eq?"✔ Đang dùng":(k==="lens"?"Lens":"Má")}</span><span class="iprice">${own?"Dùng":`🪙 ${pr}`}</span></div></div>`;
-          c.onclick = () => {
-            if (!own) { if (G.coins < pr) { toast("Thiếu Xu!"); return; } G.coins -= pr; G.owned.push(id); EV.Audio.coin(); }
-            G.mk[k] = id; applyAppearance(); EV.Engine.Save.autoSave(); $("sheetTabs").children[2].click();
-          };
-          $("mlG").appendChild(c);
-        });
-      }
-    });
-  }
-
-  function openMapModal() {
-    const G = EV.State.G, W = EV.World;
-    if (G.stats.affection < 80 && G.lv < 2) {
-      toast("🔒 Cần 80 💖 Thiện cảm mới rủ Bông đi chơi được!");
-      say("Tụi mình mới quen biết nhau thôi, đi chơi riêng ngại lắm… nhắn tin nói chuyện thêm đã nhé!");
-      return;
-    }
-    if (G.datesToday >= 2) { toast("📅 Hôm nay đi chơi 2 lần rồi! Dành lượt nghỉ ngơi hoặc chăm sóc nhé."); return; }
-    openModal("🗺️ Đi Chơi & Hẹn Hò (⚡ 1 Lượt)", null, body => {
-      body.innerHTML = `<div class="map-board" id="mpG"></div>`;
-      W.LOCATIONS.forEach(loc => {
-        const lvL = G.lv < loc.lv || G.stats.trust < loc.tru || G.stats.affection < loc.aff;
-        const cls = !loc.slots.includes(G.timeSlot), cur = G.location === loc.id;
-        const c = document.createElement("div"); c.className = `mcard${cur?" cur":""}${lvL||cls?" locked":""}`;
-        const sl = loc.slots.map(i => EV.Engine.TIME_SLOTS[i].ico).join("");
-        c.innerHTML = `<div class="mbanner"><svg viewBox="0 0 400 395" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${W.svgLocArt(loc)}</svg></div><div class="mbody"><div class="mname">${loc.name}</div><div class="mmeta"><span>${lvL?`🔒 Lv.${loc.lv}·💖${loc.aff}`:(cls?`Đóng (${sl})`:sl)}</span><span style="color:var(--accent);font-weight:800">${loc.fee?`🪙 ${loc.fee}`:"Free"}</span></div></div>`;
-        c.onclick = () => {
-          if (lvL) { toast(`🔒 Cần Lv.${loc.lv} · 💖${loc.aff} · Tin ${loc.tru}!`); return; }
-          if (cls) { toast(`⏰ Địa điểm này chỉ mở buổi: ${loc.slots.map(i=>EV.Engine.TIME_SLOTS[i].name).join(", ")}`); return; }
-          if (G.coins < loc.fee) { toast(`Cần ${loc.fee} 🪙!`); return; }
-          if (!EV.Engine.useAP(1)) return;
-          if (loc.fee) { G.coins -= loc.fee; EV.Audio.coin(); }
-          
-          G.datesToday++; closeModal();
-          
-          // Kích hoạt bẫy gặp NPC ở Map nếu đủ điều kiện!
-          if (EV.NPCs && EV.NPCs.checkMapEncounter(loc.id)) {
-            // Không trừ thêm AP nữa vì sự kiện xen ngang
-            G.location = loc.id; return;
-          }
-
-          G.location = loc.id;
-          const boyO = W.BOY_OUTFITS.find(o => o.id === G.boyEq) || W.BOY_OUTFITS[0];
-          EV.Chars.Char.showCoupleWalk(true, boyO.top);
-          say(`Cùng nắm tay tới ${loc.name} nào~`);
-          setTimeout(() => {
-            EV.Chars.Char.showCoupleWalk(false);
-            renderLocationScene();
-            EV.Engine.applyDelta({aff:12, tru:3, moo:12, ene:-10});
-            checkMilestoneTriggers();
-          }, 1900);
-        };
-        $("mpG").appendChild(c);
-      });
-    });
-  }
-
-  function checkMilestoneTriggers() {
+  function triggerSpontaneousChat() {
     const G = EV.State.G;
-    const ms = EV.Story.MILESTONES.find(m => G.lv >= m.minLv && G.lv <= m.maxLv && !G.doneMilestones.includes(m.id) && !G.missedMilestones.includes(m.id) && (m.locReq === "any" || m.locReq === G.location) && G.timeSlot >= m.slotReq);
-    if (!ms) return;
-    openModal(`✨ ${ms.title}`, null, body => {
-      body.innerHTML = `<div class="info-card"><div class="info-desc">${EV.Engine.fmtBong(ms.desc)}</div></div><div class="choice-col" id="msOpts"></div>`;
-      ms.opts.forEach(o => {
+    if ($("modalBackdrop").classList.contains("open") || EV.Chars.RT.mode === "bath" || EV.Engine.isBlocked("chat")) return;
+    const pool = EV.Story.SPONT_CHATS.filter(c => G.lv >= c.min && G.lv <= c.max && !G.seenChats.includes(c.id));
+    if (!pool.length) return;
+    const ch = pick(pool); EV.Chars.RT.spontChatPending = ch;
+    EV.Audio.voice("hu"); say(ch.op + " " + ch.q);
+    $("chatPromptTxt").textContent = `💌 Bông: "${EV.Engine.fmtBong(ch.op)}"`; $("chatPromptBar").classList.add("show");
+  }
+
+  function openSpontaneousChatModal() {
+    const G = EV.State.G, ch = EV.Chars.RT.spontChatPending; if (!ch) return;
+    EV.Chars.RT.spontChatPending = null; $("chatPromptBar").classList.remove("show");
+    if (!G.seenChats.includes(ch.id)) G.seenChats.push(ch.id);
+    const opts = shuffle([{...ch.good,aff:14,tru:4,moo:10,xu:18,tier:"good"},{...ch.mid,aff:8,tru:2,moo:6,xu:12,tier:"mid"},{...ch.bad,aff:-14,tru:-8,moo:-18,ang:24,hrt:16,jea:ch.bad.cause==="other_girl"?28:0,obs:10,xu:0,tier:"bad"}]);
+    openModal("💬 Bông đang nói chuyện (⚡ 1 Lượt)", null, body => {
+      body.innerHTML = `<div class="info-card"><div class="info-desc">"${EV.Engine.fmtBong(ch.q)}"</div></div><div class="choice-col" id="spC"></div>`;
+      opts.forEach(o => {
         const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
         b.onclick = () => {
+          if (!EV.Engine.useAP(1)) return;
           closeModal();
-          if (o.pass) { G.doneMilestones.push(ms.id); G.eventsCompleted++; }
-          else G.missedMilestones.push(ms.id);
-          if (o.confess) G.flags.confessed = true;
-          const runAfter = () => {
-            EV.Engine.applyDelta({aff:o.aff||0, tru:o.tru||0, itm:o.itm||0, moo:o.moo||0, hrt:o.hrt||0, ang:o.ang||0, xu:o.xu||0}, o.cause?{cause:o.cause}:{});
-            say(o.r);
-            if (ms.id === "ms_propose" && o.pass) setTimeout(() => EV.Engine.triggerEnding("te_wedding"), 1200);
-          };
-          if (o.cutscene) EV.Cutscene.playMilestoneCutscene(o.cutscene, runAfter);
-          else runAfter();
+          if (o.tier === "bad") { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, ang:o.ang, hrt:o.hrt, jea:o.jea, obs:o.obs}, {cause:o.cause}); say(o.r); toast("💔 Bông không vui rồi!"); }
+          else { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, xu:o.xu}); EV.Audio.voice("giggle"); say(o.r); toast(`💖 +${o.aff} · +${o.xu} 🪙`); }
         };
-        $("msOpts").appendChild(b);
+        $("spC").appendChild(b);
       });
     });
+  }
+
+  function triggerHotspot(fn, loc) {
+    EV.Audio.unlock();
+    if (fn === "mg_boba") openBobaMinigame();
+    else if (fn === "mg_claw") openClawMinigame();
+    else if (fn === "open_food") openFoodModal();
+    else if (fn === "open_salon") openSalonModal();
+    else if (fn === "open_cinema") openCinemaPicker();
+    else if (fn === "open_pets") $("actPetSys").click();
+    else if (fn === "open_gifts") $("actGift").click();
+    else if (fn === "open_intimate") $("actIntimate").click();
+    else if (fn === "do_snap") takePolaroidPhoto();
+    else {
+      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("happy", 1.2);
+      EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
+      say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
+    }
+  }
+
+  function openSalonModal() {
+    const G = EV.State.G, W = EV.World;
+    openModal("💇‍♀️ Salon Tóc", ["Đen / Tối","Nâu & Thời trang"], (body, idx) => {
+      const list = idx === 0 ? W.SALON_HAIR.slice(0, 9) : W.SALON_HAIR.slice(9);
+      body.innerHTML = `<div class="item-grid" id="hrG"></div>`;
+      list.forEach(h => {
+        const own = G.owned.includes(h.id) || h.price === 0, lock = G.lv < h.lv && !own, eq = G.eq.hair === h.id;
+        const c = document.createElement("div"); c.className = `icard${eq?" eq":""}${lock?" locked":""}`;
+        c.innerHTML = `<div class="iart">${W.svgWearArt("hair", h.c1, h.c0)}</div><div class="iinfo"><div class="iname">${h.name}</div><div class="isub"><span>${lock?`🔒 Lv.${h.lv}`:(eq?"✔ Đang để":`Lv.${h.lv}`)}</span><span class="iprice">${own?"Đổi":`🪙 ${h.price}`}</span></div></div>`;
+        c.onclick = () => {
+          if (lock) { toast(`🔒 Cần Lv.${h.lv}!`); return; }
+          if (!own) { if (G.coins < h.price) { toast("Thiếu Xu!"); return; } G.coins -= h.price; G.owned.push(h.id); EV.Audio.coin(); EV.Engine.applyDelta({aff:10, moo:10}); }
+          G.eq.hair = h.id; applyAppearance(); EV.Engine.Save.autoSave(); say(`Kiểu [${h.name}] hợp với {bSelf} lắm đúng không~`); $("sheetTabs").children[idx].click();
+        };
+        $("hrG").appendChild(c);
+      });
+    });
+  }
+
+  function openBobaMinigame() {
+    const G = EV.State.G, ings = ["🧋 Trân châu","🥛 Sữa tươi","🍯 Đường đen","🍵 Trà Matcha","🧀 Kem cheese"];
+    const ord = ["🧋 Trân châu","🥛 Sữa tươi","🍯 Đường đen"]; let step = 0;
+    openModal("🧋 Pha Trà Sữa (⚡ 1 Lượt)", null, body => {
+      function draw() {
+        body.innerHTML = `<div class="mg-arena"><div class="info-tag">Pha: Sữa tươi trân châu đường đen</div><div style="margin:8px 0;font-weight:700">${ord.map((s,i)=>i<step?`✔ ${s}`:(i===step?`<b>[${s}]</b>`:s)).join(" → ")}</div><div class="item-grid" id="ingG"></div></div>`;
+        shuffle(ings).forEach(ing => {
+          const b = document.createElement("button"); b.className = "choice-btn"; b.style.textAlign = "center"; b.textContent = ing;
+          b.onclick = () => {
+            if (ing === ord[step]) { step++; EV.Audio.coin(); if (step >= ord.length) { if (!EV.Engine.useAP(1)) return; const pay = 85 + G.lv * 10; EV.Engine.applyDelta({xu:pay, aff:10, moo:10}); closeModal(); say("Ngon đúng vị luôn!! Cảm ơn pha cho {bSelf} nhé~"); toast(`🧋 +${pay} 🪙`); } else draw(); }
+            else { step = 0; EV.Audio.voice("ho"); toast("❌ Nhầm thứ tự rồi!"); draw(); }
+          };
+          $("ingG").appendChild(b);
+        });
+      }
+      draw();
+    });
+  }
+
+  function openClawMinigame() {
+    openModal("🧸 Máy Gắp Thú Bông", null, body => {
+      body.innerHTML = `<div class="mg-arena"><div class="info-tag">Canh đúng giữa con gấu rồi bấm Thả Gắp! (🪙 15/lượt)</div><div class="claw-track"><div class="claw-head" id="clawHead" style="left:50%;top:0">🪝</div><div class="claw-prize" id="clawPrize" style="left:52%">🧸</div></div><button class="b-cta" id="dropClawBtn" style="padding:9px 22px">🕹️ Thả Gắp!</button></div>`;
+      let pos = 15, dir = 1, act = true, raf = null; const tgt = 22 + Math.random() * 56; $("clawPrize").style.left = tgt.toFixed(1) + "%";
+      function anim() { if (!act || !$("clawHead")) return; pos += dir * 1.45; if (pos > 88 || pos < 12) dir *= -1; $("clawHead").style.left = pos.toFixed(1) + "%"; raf = requestAnimationFrame(anim); }
+      raf = requestAnimationFrame(anim);
+      $("dropClawBtn").onclick = () => {
+        if (!act) return; if (EV.State.G.coins < 15) { toast("Cần 15 🪙!"); return; }
+        EV.State.G.coins -= 15; act = false; cancelAnimationFrame(raf); $("clawHead").style.top = "82px";
+        setTimeout(() => {
+          if (Math.abs(pos - tgt) < 12) { EV.Audio.coin(); EV.Engine.applyDelta({xu:110, aff:14, moo:14}); closeModal(); say("Áaa gắp trúng rồi kìa!! Đỉnh quá đi!!"); toast("🧸 Trúng gấu +110 🪙!"); }
+          else { EV.Audio.voice("hu"); EV.Engine.applyDelta({xu:10}); toast("😅 Hụt xíu rồi! (+10 Xu)"); act = true; $("clawHead").style.top = "0"; raf = requestAnimationFrame(anim); }
+        }, 320);
+      };
+    });
+  }
+
+  function openCinemaPicker() {
+    openModal("🎬 Chọn Thể Loại Phim", null, body => {
+      body.innerHTML = `<div class="choice-col" id="mvP"></div>`;
+      [["👻 Phim Kinh Dị","Bông sợ quá bám chặt lấy tay áo bạn suốt buổi!",12,"blush"],["💕 Phim Tình Cảm","Ánh đèn rạp tối, hai bàn tay khẽ đan vào nhau cực ngọt!",16,"lightKiss"],["😂 Phim Hài Hước","Cả hai cười nghiêng ngả quên hết mệt mỏi!",14,"happy"]].forEach(([nm,rs,af,ex]) => {
+        const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = nm;
+        b.onclick = () => { closeModal(); EV.Chars.Char.setTempExpr(ex, 1.5); EV.Engine.applyDelta({aff:af, moo:14, itm:4}); say(rs); };
+        $("mvP").appendChild(b);
+      });
+    });
+  }
+
+  function renderPetOnStage() {
+    const G = EV.State.G, b = $("petStageBox");
+    if (!G.petUnlocked || !G.activePet) { b.style.display = "none"; return; }
+    const p = EV.World.PET_BREEDS.find(x => x.id === G.activePet);
+    if (!p) { b.style.display = "none"; return; }
+    b.style.display = "block"; b.classList.toggle("hide-zoom", EV.Chars.RT.camera !== "full");
+    $("petSvg").innerHTML = EV.World.svgPetThumb(p);
   }
 
   function openRestModal() {
@@ -653,8 +512,47 @@
     });
   }
 
-  function showEndingCard(endObj) { EV.Cutscene.showAnimatedEnding(endObj); }
+  function takePolaroidPhoto() {
+    EV.Audio.snap(); const G = EV.State.G, loc = EV.World.LOCATIONS.find(x => x.id === G.location) || EV.World.LOCATIONS[0];
+    const fl = $("flashOverlay"); fl.style.background = "#fff"; fl.style.opacity = ".75"; setTimeout(() => { fl.style.opacity = "0"; fl.style.background = "#ff0033"; }, 160);
+    G.photos.unshift({day:G.day, loc:loc.name, bg:loc.bg, boyTop:(EV.World.BOY_OUTFITS.find(o=>o.id===G.boyEq)||EV.World.BOY_OUTFITS[0]).top, cap:`Ngày ${G.day} • ${loc.name}`});
+    if (G.photos.length > 24) G.photos.pop();
+    EV.Engine.applyDelta({aff:6, moo:8}, {spamKey:"snap"}); say("Chụp chung tấm ảnh đôi dễ thương quá trời luôn~"); toast("📸 Đã lưu Polaroid đôi vào Album!");
+  }
+  function openAlbumModal() {
+    const G = EV.State.G;
+    openModal(`📸 Album Polaroid (${G.photos.length})`, null, body => {
+      if (!G.photos.length) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có ảnh! Bấm nút <b>📸 Chụp</b> để lưu kỷ niệm hai người nhé.</div></div>`; return; }
+      body.innerHTML = `<div class="album-grid" id="alG"></div>`;
+      G.photos.forEach(p => {
+        const c = document.createElement("div"); c.className = "polaroid";
+        c.innerHTML = `<div class="pol-shot" style="background:linear-gradient(180deg,${p.bg[0]},${p.bg[2]})"><svg viewBox="80 140 240 230" width="100%" height="100%">${EV.Chars.chibiCoupleSvg(p.boyTop||"#181720", false)}</svg></div><div class="pol-cap">${p.cap}</div>`;
+        $("alG").appendChild(c);
+      });
+    });
+  }
 
+  function openProfileModal() {
+    const G = EV.State.G, E = EV.Engine, s = G.stats, L = E.lvObj(), nx = E.nextLvObj();
+    openModal("💾 Hồ Sơ, Hành Trình & Lưu Trữ", ["7 Chỉ số","Hành trình","Lưu & Khôi phục"], (body, idx) => {
+      if (idx === 0) {
+        const rows = [["💖 Thiện cảm",s.affection,"#ff5c8d",Math.min(100,(s.affection/(nx?nx.aff:3650))*100)],["🤝 Tin tưởng",s.trust+"%","#3ea3ee",s.trust],["💋 Thân mật",s.intimacy+"%","#ff85b3",s.intimacy],["😢 Tổn thương",s.hurt+"%","#6b84b8",s.hurt],["😠 Tức giận",s.anger+"%","#e85d3c",s.anger],["🖤 Ghen tuông",s.jealousy+"%","#6b479e",s.jealousy],["🔪 Ám ảnh",G.lv>=4?s.obsession+"%":"???","#d91c48",G.lv>=4?s.obsession:0]];
+        body.innerHTML = `<div class="info-card"><div class="info-tag">${L.ico} Lv.${L.lv} · ${L.name}</div><div class="info-desc">Tâm trạng: <b>${E.MOOD_META[G.moodState].label}</b> • Nhịp tim: <b>${G.bpm} BPM</b> • Chuỗi: <b>${G.streak} ngày</b></div></div><div class="stat7-grid">${rows.map(r=>`<div class="stat7-box"><div class="stat7-top"><span>${r[0]}</span><span>${r[1]}</span></div><div class="cbar"><div style="width:${r[3]}%;background:${r[2]}"></div></div></div>`).join("")}</div>`;
+      } else if (idx === 1) {
+        body.innerHTML = `<div class="info-card"><div class="info-tag">📖 Hành Trình Đã Khám Phá</div><div class="info-desc">• Mẩu chuyện Bông đã mở: <b>${G.seenChats.length} / ${EV.Story.SPONT_CHATS.length}</b><br>• Tin nhắn riêng đã trả lời: <b>${G.seenPhone.length} / ${EV.Story.BONG_PHONE_CHATS.length}</b><br>• Sự kiện Nắm tay: <b>${G.seenHand.length} / ${EV.Story.HAND_EVENTS.length}</b><br>• Sự kiện mốc đã đạt: <b>${G.doneMilestones.length}</b> (Đã lỡ: <b>${G.missedMilestones.length}</b>)</div></div><div class="info-card"><div class="info-tag">Ký ức gần đây</div><div class="info-desc" style="font-size:.72rem">${G.memories.length?G.memories.slice(0,6).join("<br>"):"Chưa có kỷ niệm."}</div></div>`;
+      } else {
+        const man = E.Save.getManualMeta();
+        body.innerHTML = `<div class="info-card"><div class="info-tag">💾 Ô Lưu Thủ Công (${man?`Lv.${man.lv}·Ngày ${man.day}`:"Trống"})</div><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="mSv" style="text-align:center">💾 Lưu tay</button><button class="choice-btn" id="mLd" style="text-align:center" ${man?"":"disabled"}>📂 Tải lại</button></div></div><div class="info-card"><textarea class="save-area" id="svTxt" placeholder="Mã Save Xuất / Nhập..."></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="exB" style="text-align:center">📤 Xuất mã</button><button class="choice-btn" id="imB" style="text-align:center">📥 Nhập mã</button></div></div><button class="choice-btn" id="rsB" style="text-align:center;color:#d92652">↺ Chơi lại từ đầu</button>`;
+        $("mSv").onclick = () => { E.Save.manualSave(); toast("💾 Đã lưu tay!"); openProfileModal(); };
+        $("mLd").onclick = () => { if (E.Save.loadManual()) { bootSync(); closeModal(); toast("📂 Đã tải lại!"); } };
+        $("exB").onclick = () => { $("svTxt").value = E.Save.exportCode(); toast("📤 Đã xuất mã!"); };
+        $("imB").onclick = () => { if (E.Save.importCode($("svTxt").value)) { bootSync(); closeModal(); toast("📥 Nhập thành công!"); } else toast("❌ Mã sai!"); };
+        $("rsB").onclick = () => { if (confirm("Chơi lại từ Ngày 1?")) { E.Save.resetCurrent(); bootSync(); closeModal(); } };
+      }
+    });
+  }
+
+  // EVENT BINDINGS
   const stgEl = $("stage"); stgEl.addEventListener("contextmenu", e => e.preventDefault());
   stgEl.addEventListener("pointerdown", e => {
     if (e.target.closest(".cam-bar")||e.target.closest(".tool-hud")||e.target.closest("#petStageBox")||e.target.closest(".hs-pin")||e.target.closest(".snap-btn")) return;
