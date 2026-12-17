@@ -5,11 +5,16 @@
   const shuffle = arr => { const r = arr.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
   const LEVELS = [
-    {lv:1,name:"Người lạ",ico:"🌱",aff:0,trust:0,ev:0,days:1},{lv:2,name:"Người quen",ico:"🌼",aff:90,trust:20,ev:1,days:2},
-    {lv:3,name:"Bạn bè",ico:"🌷",aff:220,trust:34,ev:2,days:4},{lv:4,name:"Bạn thân",ico:"🧸",aff:420,trust:48,ev:4,days:6},
-    {lv:5,name:"Rung động",ico:"💗",aff:680,trust:60,ev:6,days:9},{lv:6,name:"Tìm hiểu",ico:"💕",aff:980,trust:70,ev:8,days:12},
-    {lv:7,name:"Người thương",ico:"💞",aff:1420,trust:78,ev:11,days:15},{lv:8,name:"Người yêu",ico:"❤️",aff:1980,trust:84,ev:14,days:19},
-    {lv:9,name:"Yêu sâu đậm",ico:"💍",aff:2700,trust:90,ev:17,days:23},{lv:10,name:"Vợ yêu",ico:"👰",aff:3650,trust:95,ev:20,days:27}
+    {lv:1,name:"Người lạ",ico:"🌱",aff:0,trust:0,ev:0,days:1},
+    {lv:2,name:"Người quen",ico:"🌼",aff:90,trust:20,ev:1,days:2},
+    {lv:3,name:"Bạn bè",ico:"🌷",aff:220,trust:34,ev:2,days:4},
+    {lv:4,name:"Bạn thân",ico:"🧸",aff:420,trust:48,ev:4,days:6},
+    {lv:5,name:"Rung động",ico:"💗",aff:680,trust:60,ev:6,days:9},
+    {lv:6,name:"Tìm hiểu",ico:"💕",aff:980,trust:70,ev:8,days:12},
+    {lv:7,name:"Người thương",ico:"💞",aff:1420,trust:78,ev:11,days:15},
+    {lv:8,name:"Người yêu",ico:"❤️",aff:1980,trust:84,ev:14,days:19},
+    {lv:9,name:"Yêu sâu đậm",ico:"💍",aff:2700,trust:90,ev:17,days:23},
+    {lv:10,name:"Vợ yêu",ico:"👰",aff:3650,trust:95,ev:20,days:27}
   ];
 
   const MOOD_META = {
@@ -116,11 +121,10 @@
     else if (s.anger >= 34) next = "angry";
     else if (s.anger >= 16 || s.hurt >= 18) next = "mildPout";
     else if (G.blush >= 45) next = "shy";
-    else if (G.care.mood >= 82 && G.lv >= 4) next = G.lv >= 6 ? "clingy" : "happy";
+    else if (G.care.mood >= 88 && G.lv >= 4) next = G.lv >= 6 ? "clingy" : "happy";
     else if (G.care.mood >= 88) next = "happy";
     G.moodState = next;
 
-    // Đổi sắc thái nhạc theo tâm trạng & buổi
     if (next === "obsessed" || next === "jealous") EV.Audio.setMusicMood("yandere");
     else if (G.timeSlot >= 2) EV.Audio.setMusicMood("night");
     else EV.Audio.setMusicMood("day");
@@ -171,7 +175,6 @@
     Save.autoSave(); return m;
   }
 
-  // HỆ THỐNG LƯỢT HÀNH ĐỘNG (6 AP/NGÀY) TỰ ĐẨY DẦN SÁNG -> TRƯA -> CHIỀU -> TỐI
   function useAP(cost = 1) {
     const G = EV.State.G;
     if (G.ap < cost) {
@@ -179,7 +182,6 @@
       return false;
     }
     G.ap -= cost;
-    // Đồng bộ buổi theo số lượt còn lại (6-5 Sáng, 4-3 Trưa, 2 Chiều, 1-0 Tối)
     const prevSlot = G.timeSlot;
     G.timeSlot = G.ap >= 5 ? 0 : (G.ap >= 3 ? 1 : (G.ap === 2 ? 2 : 3));
     if (G.timeSlot !== prevSlot) {
@@ -199,7 +201,6 @@
 
   function advanceDaySleep() {
     const G = EV.State.G;
-    // Kiểm tra ngầm các sự kiện mốc hết hạn (KHÔNG cảnh báo spoiler trước, hết ngày mới nhận hậu quả!)
     EV.Story.MILESTONES.forEach(ms => {
       if (G.day >= ms.dayDeadline && !G.doneMilestones.includes(ms.id) && !G.missedMilestones.includes(ms.id)) {
         G.missedMilestones.push(ms.id);
@@ -222,7 +223,6 @@
     EV.UI.refreshUI(); Save.autoSave();
   }
 
-  // TÍNH CÁCH YANDERE ĐỘT NGỘT DỖI VÔ CỚ / GÂY SỰ / ĂN NÓI ĐÁNG SỢ MÀ KHÔNG CẦN LÝ DO!
   const MASK_SLIP_EVENTS = [
     {min:2, title:"🖤 Bỗng Nhiên Im Lặng", expr:"cold", desc:"Đang ngồi cạnh nhau vui vẻ, bỗng nhiên nụ cười trên môi Bông tắt lịm. Em quay mặt đi chỗ khác, không nói một lời nào…",
      opts:[
@@ -230,19 +230,19 @@
        {t:"Cười khẽ hỏi: 'Giận dỗi vô cớ gì nữa đấy cô nàng bánh bao?'", r:"...Tôi không giận vô cớ. Cậu cứ đợi mà xem.", aff:-6, tru:-2, ang:12, obs:8, cause:"unprompted_yan"},
        {t:"Kệ em ngồi im bấm điện thoại", r:"...Cậu chẳng bao giờ để tâm lúc tôi im lặng cả.", aff:-12, tru:-6, hrt:14, ang:16, cause:"ignored"}
      ]},
-    {min:4, title:"🔪 Câu Nói Lạnh Sống Lưng", expr:"yan_abyss", desc:"Ánh mắt Bông bỗng tối sầm lại không chút tia sáng, em ghé sát tai bạn khẽ nói: <i>\"Nếu một ngày có đứa con gái nào dám đứng gần anh hơn em… em sẽ xé nát nụ cười của cô ta đấy.\"</i> …Rồi em chớp mắt cười tươi rói: <i>\"Ủa, mặt sao tái mét thế? Đùa xíu thôi mà!\"</i>",
+    {min:4, title:"🔪 Câu Nói Lạnh Sống Lưng", expr:"yan_abyss", desc:"Ánh mắt Bông bỗng tối sầm lại không chút tia sáng, em ghé sát tai bạn khẽ nói: 'Nếu một ngày có đứa con gái nào dám đứng gần anh hơn em… em sẽ xé nát nụ cười của cô ta đấy.' …Rồi em chớp mắt cười tươi rói: 'Ủa, mặt sao tái mét thế? Đùa xíu thôi mà!'",
      opts:[
        {t:"Giữ bình tĩnh ôm vai em: 'Anh chỉ nhìn mỗi em thôi, không cần lo chuyện đó đâu'", r:"Hì… anh nói thật nhé? Em tin anh đấy. (Nếu anh nói dối… anh biết hậu quả mà.)", aff:14, tru:4, obs:8, expr:"smile_soft"},
        {t:"Cười gượng gạt đi: 'Em nói chuyện nghe rợn quá đấy'", r:"...Tôi có đùa đâu mà anh phải sợ thế?", aff:-10, tru:-6, ang:16, jea:18, obs:12, cause:"unprompted_yan"},
        {t:"Lùi ra xa nhìn em dè chừng", r:"...Anh ghê tởm tôi rồi đúng không?!", aff:-18, tru:-10, hrt:18, jea:24, obs:16, cause:"jealous_look"}
      ]},
-    {min:5, title:"🖤 Gây Sự Ghen Tuông Vô Cớ", expr:"yan_wide", desc:"Bông giật nhẹ tay áo bạn, đồng tử co nhỏ nhìn thẳng không chớp: <i>\"Lúc nãy lúc anh nhìn màn hình điện thoại, khóe môi anh hơi nhếch lên… là đang nhắn cho Khả Hân hay Bảo Ngọc đúng không?!\"</i>",
+    {min:5, title:"🖤 Gây Sự Ghen Tuông Vô Cớ", expr:"yan_wide", desc:"Bông giật nhẹ tay áo bạn, đồng tử co nhỏ nhìn thẳng không chớp: 'Lúc nãy lúc anh nhìn màn hình điện thoại, khóe môi anh hơi nhếch lên… là đang nhắn cho Khả Hân hay Bảo Ngọc đúng không?!'",
      opts:[
        {t:"Mở khóa điện thoại đưa thẳng cho em kiểm tra ngay lập tức", r:"...Ừm. Lần này tạm tin. Nhưng lần sau đừng cười với cái màn hình kiểu đó trước mặt em.", aff:12, tru:6, jea:-14, ang:-10, expr:"poutLip"},
        {t:"Giải thích nhẹ nhàng rằng chỉ đang đọc tin hài", r:"Đọc tin hài mà phải cười mỉm lén lút thế à?! Đừng có dối em!!", aff:-8, tru:-6, jea:22, ang:24, obs:12, cause:"unprompted_yan"},
        {t:"Cáu gắt: 'Em ghen tuông vô lý quá mức rồi đấy!'", r:"Vô lý?! Anh dám bảo tình cảm của tôi là vô lý à?!", aff:-18, tru:-10, jea:30, ang:32, obs:16, cause:"other_girl"}
      ]},
-    {min:7, title:"🩸 Đe Dọa Ngọt Ngào", expr:"yan_mania", desc:"Không có bất kỳ lý do nào, Bông bỗng giữ chặt cổ tay bạn thật đau, vừa cười vừa thì thầm bằng giọng ngọt lịm đến rợn người: <i>\"Đừng bao giờ thử biến mất khỏi tầm mắt em nhé anh yêu… nếu không dù có khóa cửa em cũng tìm ra anh thôi.\"</i>",
+    {min:7, title:"🩸 Đe Dọa Ngọt Ngào", expr:"yan_mania", desc:"Không có bất kỳ lý do nào, Bông bỗng giữ chặt cổ tay bạn thật đau, vừa cười vừa thì thầm bằng giọng ngọt lịm đến rợn người: 'Đừng bao giờ thử biến mất khỏi tầm mắt em nhé anh yêu… nếu không dù có khóa cửa em cũng tìm ra anh thôi.'",
      opts:[
        {t:"Đặt tay lên má em vuốt nhẹ trấn an: 'Anh ở ngay đây với em suốt đời mà'", r:"Ưm… ngoan lắm anh yêu. Chỉ cần anh ngoan thế này em sẽ không làm đau anh đâu.", aff:16, tru:4, obs:10, expr:"blush"},
        {t:"Nhắc nhẹ: 'Em bóp tay anh đau rồi đấy, bình tĩnh lại đi'", r:"...Đau thế anh mới nhớ tay em đang giữ anh chặt cỡ nào chứ.", aff:-8, tru:-4, ang:14, obs:14, cause:"unprompted_yan"}
@@ -273,22 +273,20 @@
     return true;
   }
 
-  // HỆ THỐNG DỖ DÀNH 3 LỰA CHỌN CHUẨN NGỮ CẢNH + LỜI THOẠI GHEN ĐÁNG SỢ
   const ANGER_DESC = {
     body_touch:"Bông lùi hẳn ra xa, ánh mắt lạnh tanh và phòng thủ. Đụng chạm vượt giới hạn làm cô ấy cực kỳ khó chịu.",
-    lied:"Bông mím chặt môi, đồng tử co lại nhìn bạn không chớp: \"...Anh tưởng nói dối là che mắt được tôi sao?\"",
-    other_girl:"Bông cười nhạt một tiếng lạnh sống lưng, bóng tối phủ nửa mặt: \"Nói chuyện với cô ta vui lắm nhỉ? Để xem cô ta còn cười nổi tới bao giờ…\"",
-    jealous_look:"Bông nắm chặt gấu áo đến run tay, giọng trầm xuống đầy đe dọa: \"Mắt anh vừa nhìn ai? Móc ra bỏ đi cho khỏi nhìn bậy nhé?\"",
-    unprompted_yan:"Bông đột ngột quay mặt đi, không khí quanh cô ấy lạnh lẽo đến nghẹt thở: \"Đừng nói gì hết… chỉ cần anh trả lời sai một chữ thôi là xong đấy.\"",
+    lied:"Bông mím chặt môi, đồng tử co lại nhìn bạn không chớp: '...Anh tưởng nói dối là che mắt được tôi sao?'",
+    other_girl:"Bông cười nhạt một tiếng lạnh sống lưng, bóng tối phủ nửa mặt: 'Nói chuyện với cô ta vui lắm nhỉ? Để xem cô ta còn cười nổi tới bao giờ…'",
+    jealous_look:"Bông nắm chặt gấu áo đến run tay, giọng trầm xuống đầy đe dọa: 'Mắt anh vừa nhìn ai? Móc ra bỏ đi cho khỏi nhìn bậy nhé?'",
+    unprompted_yan:"Bông đột ngột quay mặt đi, không khí quanh cô ấy lạnh lẽo đến nghẹt thở: 'Đừng nói gì hết… chỉ cần anh trả lời sai một chữ thôi là xong đấy.'",
     late:"Bông khoanh tay đứng đợi trong gió lạnh, chóp mũi đỏ ửng vì tủi thân.",
     ignored:"Bông quay lưng hẳn đi, không thèm liếc nhìn bạn nửa cái.",
     mean_words:"Hai má Bông phồng lên vì tức, mắt rơm rớm tủi thân lẫn giận dỗi.",
     scared_her:"Bông sụt sịt lau nước mắt vì sợ hãi, vai khẽ run lên.",
-    bad_food:"Bông nhăn mặt đẩy đĩa đồ ăn ra xa: \"Cố tình ép người ta ăn thứ kinh khủng này à?!\""
+    bad_food:"Bông nhăn mặt đẩy đĩa đồ ăn ra xa: 'Cố tình ép người ta ăn thứ kinh khủng này à?!'"
   };
 
   function getSootheOptions(cause) {
-    const G = EV.State.G;
     if (cause === "body_touch") {
       return shuffle([
         {t:"🙏 Lùi lại giữ khoảng cách, cúi đầu xin lỗi nghiêm túc và hứa tôn trọng ranh giới", eff:{ang:-26,hrt:-18,tru:8,moo:12}, ok:"...Lần sau đừng có tự tiện như thế nữa. Tạm tha đấy.", bad:false},
@@ -317,43 +315,33 @@
     ]);
   }
 
-  // KIỂM TRA TOÀN BỘ 24 KẾT CỤC PHÂN TẦNG HỢP LÝ THEO LEVEL
   function checkEndings() {
     const G = EV.State.G, s = G.stats;
     if (G.flags.badEnding) return;
     const lv = G.lv;
 
-    // TIER 1 (Lv.1-2)
     if (lv <= 2) {
       if (G.angerCause === "body_touch" && s.anger >= 75) return triggerEnding("be_t1_slap");
       if (G.friendAngerCount >= 3 && s.anger >= 65) return triggerEnding("be_t1_block");
       if (G.daysIgnored >= 4) return triggerEnding("be_t1_fade");
       if (s.hurt >= 90) return triggerEnding("be_t1_creep");
-    }
-    // TIER 2 (Lv.3-4)
-    else if (lv <= 4) {
+    } else if (lv <= 4) {
       if (G.friendAngerCount >= 3 && (s.anger >= 75 || s.hurt >= 80)) return triggerEnding("be_t2_cut");
       if (G.missedMilestones.includes("ms_bday") && s.hurt >= 70) return triggerEnding("be_t2_bday");
       if (G.cheatCount >= 2 && s.hurt >= 85) return triggerEnding("be_t2_drift");
       if (s.hurt >= 95) return triggerEnding("be_t2_food");
-    }
-    // TIER 3 (Lv.5-6)
-    else if (lv <= 6) {
+    } else if (lv <= 6) {
       if (s.obsession >= 92 && s.trust <= 28) return triggerEnding("be_t3_lock");
       if (G.angerCause === "lied" && s.trust <= 22 && s.anger >= 70) return triggerEnding("be_t3_lied");
       if (G.missedMilestones.includes("ms_confess") && G.day >= 18) return triggerEnding("be_t3_missed");
       if (s.hurt >= 95) return triggerEnding("be_t3_trap");
-    }
-    // TIER 4 (Lv.7-8)
-    else if (lv <= 8) {
+    } else if (lv <= 8) {
       if (G.cheatCount >= 2 && s.jealousy >= 80 && s.obsession >= 85) return triggerEnding("be_t4_tv_kill");
       if (G.cheatCount >= 2 && s.hurt >= 92 && s.jealousy < 60 && s.obsession < 65) return triggerEnding("be_t4_rain");
       if (s.obsession >= 94 && s.trust <= 25) return triggerEnding("be_t4_tea");
       if (s.obsession >= 98 && s.jealousy >= 75) return triggerEnding("be_t4_cage");
       if (s.hurt >= 96) return triggerEnding("be_t4_hollow");
-    }
-    // TIER 5 (Lv.9-10)
-    else {
+    } else {
       if (G.cheatCount >= 1 && s.obsession >= 92 && s.jealousy >= 82) return triggerEnding("be_t5_tv_apt");
       if (G.lv === 10 && s.obsession >= 95 && s.jealousy >= 75) return triggerEnding("be_t5_redwed");
       if (s.obsession >= 99) return triggerEnding("be_t5_forever");
