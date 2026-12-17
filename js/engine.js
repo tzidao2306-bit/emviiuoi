@@ -13,7 +13,7 @@
   ];
 
   const MOOD_META = {
-    happy:{label:"😊 Vui vẻ",expr:"happy",bChat:0,bDate:0,bTouch:0},
+    happy:{label:"😊 Vui vẻ",expr:"normal",bChat:0,bDate:0,bTouch:0},
     peaceful:{label:"🌸 Bình yên",expr:"normal",bChat:0,bDate:0,bTouch:0},
     shy:{label:"😳 Ngại ngùng",expr:"blush",bChat:0,bDate:0,bTouch:0},
     clingy:{label:"🥺 Làm nũng",expr:"poutLip",bChat:0,bDate:0,bTouch:0},
