@@ -109,22 +109,13 @@
     });
   }
 
-  function triggerHotspot(fn, loc) {
-    EV.Audio.unlock();
-    if (fn === "mg_boba") openBobaMinigame();
-    else if (fn === "mg_claw") openClawMinigame();
-    else if (fn === "open_food") openFoodModal();
-    else if (fn === "open_salon") openSalonModal();
-    else if (fn === "open_cinema") openCinemaPicker();
-    else if (fn === "open_pets") $("actPetSys").click();
-    else if (fn === "open_gifts") $("actGift").click();
-    else if (fn === "open_intimate") $("actIntimate").click();
-    else if (fn === "do_snap") takePolaroidPhoto();
-    else {
-      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("happy", 1.2);
-      EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
-      say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
-    }
+  // KHAI BÁO CÁC HÀM TƯƠNG TÁC / MINIGAME ĐƯA LÊN TRƯỚC KHI GỌI
+  function takePolaroidPhoto() {
+    EV.Audio.snap(); const G = EV.State.G, loc = EV.World.LOCATIONS.find(x => x.id === G.location) || EV.World.LOCATIONS[0];
+    const fl = $("flashOverlay"); fl.style.background = "#fff"; fl.style.opacity = ".75"; setTimeout(() => { fl.style.opacity = "0"; fl.style.background = "#ff0033"; }, 160);
+    G.photos.unshift({day:G.day, loc:loc.name, bg:loc.bg, boyTop:(EV.World.BOY_OUTFITS.find(o=>o.id===G.boyEq)||EV.World.BOY_OUTFITS[0]).top, cap:`Ngày ${G.day} • ${loc.name}`});
+    if (G.photos.length > 24) G.photos.pop();
+    EV.Engine.applyDelta({aff:6, moo:8}, {spamKey:"snap"}); say("Chụp chung tấm ảnh đôi dễ thương quá trời luôn~"); toast("📸 Đã lưu Polaroid đôi vào Album!");
   }
 
   function openSalonModal() {
@@ -191,6 +182,24 @@
         $("mvP").appendChild(b);
       });
     });
+  }
+
+  function triggerHotspot(fn, loc) {
+    EV.Audio.unlock();
+    if (fn === "mg_boba") openBobaMinigame();
+    else if (fn === "mg_claw") openClawMinigame();
+    else if (fn === "open_food") openFoodModal();
+    else if (fn === "open_salon") openSalonModal();
+    else if (fn === "open_cinema") openCinemaPicker();
+    else if (fn === "open_pets") $("actPetSys").click();
+    else if (fn === "open_gifts") $("actGift").click();
+    else if (fn === "open_intimate") $("actIntimate").click();
+    else if (fn === "do_snap") takePolaroidPhoto();
+    else {
+      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("happy", 1.2);
+      EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
+      say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
+    }
   }
 
   function renderPetOnStage() {
@@ -643,12 +652,44 @@
 
   function showEndingCard(endObj) { EV.Cutscene.showAnimatedEnding(endObj); }
 
+  function openAlbumModal() {
+    const G = EV.State.G;
+    openModal(`📸 Album Polaroid (${G.photos.length})`, null, body => {
+      if (!G.photos.length) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có ảnh! Bấm nút <b>📸 Chụp</b> để lưu kỷ niệm hai người nhé.</div></div>`; return; }
+      body.innerHTML = `<div class="album-grid" id="alG"></div>`;
+      G.photos.forEach(p => {
+        const c = document.createElement("div"); c.className = "polaroid";
+        c.innerHTML = `<div class="pol-shot" style="background:linear-gradient(180deg,${p.bg[0]},${p.bg[2]})"><svg viewBox="80 140 240 230" width="100%" height="100%">${EV.Chars.chibiCoupleSvg(p.boyTop||"#181720", false)}</svg></div><div class="pol-cap">${p.cap}</div>`;
+        $("alG").appendChild(c);
+      });
+    });
+  }
+
+  function openProfileModal() {
+    const G = EV.State.G, E = EV.Engine, s = G.stats, L = E.lvObj(), nx = E.nextLvObj();
+    openModal("💾 Hồ Sơ, Hành Trình & Lưu Trữ", ["7 Chỉ số","Hành trình","Lưu & Khôi phục"], (body, idx) => {
+      if (idx === 0) {
+        const rows = [["💖 Thiện cảm",s.affection,"#ff5c8d",Math.min(100,(s.affection/(nx?nx.aff:3650))*100)],["🤝 Tin tưởng",s.trust+"%","#3ea3ee",s.trust],["💋 Thân mật",s.intimacy+"%","#ff85b3",s.intimacy],["😢 Tổn thương",s.hurt+"%","#6b84b8",s.hurt],["😠 Tức giận",s.anger+"%","#e85d3c",s.anger],["🖤 Ghen tuông",s.jealousy+"%","#6b479e",s.jealousy],["🔪 Ám ảnh",G.lv>=4?s.obsession+"%":"???","#d91c48",G.lv>=4?s.obsession:0]];
+        body.innerHTML = `<div class="info-card"><div class="info-tag">${L.ico} Lv.${L.lv} · ${L.name}</div><div class="info-desc">Tâm trạng: <b>${E.MOOD_META[G.moodState].label}</b> • Nhịp tim: <b>${G.bpm} BPM</b> • Chuỗi: <b>${G.streak} ngày</b></div></div><div class="stat7-grid">${rows.map(r=>`<div class="stat7-box"><div class="stat7-top"><span>${r[0]}</span><span>${r[1]}</span></div><div class="cbar"><div style="width:${r[3]}%;background:${r[2]}"></div></div></div>`).join("")}</div>`;
+      } else if (idx === 1) {
+        body.innerHTML = `<div class="info-card"><div class="info-tag">📖 Hành Trình Đã Khám Phá</div><div class="info-desc">• Mẩu chuyện Bông đã mở: <b>${G.seenChats.length} / ${EV.Story.SPONT_CHATS.length}</b><br>• Tin nhắn riêng đã trả lời: <b>${G.seenPhone.length} / ${EV.Story.BONG_PHONE_CHATS.length}</b><br>• Sự kiện Nắm tay: <b>${G.seenHand.length} / ${EV.Story.HAND_EVENTS.length}</b><br>• Sự kiện mốc đã đạt: <b>${G.doneMilestones.length}</b> (Đã lỡ: <b>${G.missedMilestones.length}</b>)</div></div><div class="info-card"><div class="info-tag">Ký ức gần đây</div><div class="info-desc" style="font-size:.72rem">${G.memories.length?G.memories.slice(0,6).join("<br>"):"Chưa có kỷ niệm."}</div></div>`;
+      } else {
+        const man = E.Save.getManualMeta();
+        body.innerHTML = `<div class="info-card"><div class="info-tag">💾 Ô Lưu Thủ Công (${man?`Lv.${man.lv}·Ngày ${man.day}`:"Trống"})</div><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="mSv" style="text-align:center">💾 Lưu tay</button><button class="choice-btn" id="mLd" style="text-align:center" ${man?"":"disabled"}>📂 Tải lại</button></div></div><div class="info-card"><textarea class="save-area" id="svTxt" placeholder="Mã Save Xuất / Nhập..."></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="exB" style="text-align:center">📤 Xuất mã</button><button class="choice-btn" id="imB" style="text-align:center">📥 Nhập mã</button></div></div><button class="choice-btn" id="rsB" style="text-align:center;color:#d92652">↺ Chơi lại từ đầu</button>`;
+        $("mSv").onclick = () => { E.Save.manualSave(); toast("💾 Đã lưu tay!"); openProfileModal(); };
+        $("mLd").onclick = () => { if (E.Save.loadManual()) { bootSync(); closeModal(); toast("📂 Đã tải lại!"); } };
+        $("exB").onclick = () => { $("svTxt").value = E.Save.exportCode(); toast("📤 Đã xuất mã!"); };
+        $("imB").onclick = () => { if (E.Save.importCode($("svTxt").value)) { bootSync(); closeModal(); toast("📥 Nhập thành công!"); } else toast("❌ Mã sai!"); };
+        $("rsB").onclick = () => { if (confirm("Chơi lại từ Ngày 1?")) { E.Save.resetCurrent(); bootSync(); closeModal(); } };
+      }
+    });
+  }
+
   const fxList = [], fxCanvas = $("fxCanvas"), fctx = fxCanvas.getContext("2d");
   function resizeFx() { const dpr = Math.min(window.devicePixelRatio || 1, 2); fxCanvas.width = $("stage").clientWidth * dpr; fxCanvas.height = $("stage").clientHeight * dpr; fctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   window.addEventListener("resize", resizeFx); resizeFx();
   function spawnFX(x, y, type = "heart") { fxList.push({x,y,type,vx:(Math.random()-.5)*2.1,vy:-(.9+Math.random()*2),s:7+Math.random()*6,a:.95,d:.016,c:type==="bubble"?"#cceeff":pick(["#ff4d7d","#ff7aa8","#ff9ec2"])}); }
 
-  // CHẠM VÀO MẶT NHIỀU LẦN SẼ ĐỎ MẶT NGẠI NGÙNG!
   function handleTouch(cx, cy, isRub = false) {
     const G = EV.State.G, Char = EV.Chars.Char, hit = Char.hitTest(cx, cy), r = $("stage").getBoundingClientRect(), fx = cx - r.left, fy = cy - r.top;
     if (hit.z === "air") return;
@@ -672,7 +713,6 @@
     EV.Audio.touch(true);
     EV.Chars.RT.lastTouchAt = performance.now();
 
-    // CHẠM NHIỀU VÀO MẶT: ĐỎ BỪNG MẶT & BẬT THOẠI NGẠI NGÙNG!
     if (isFaceZone && (G.blush + addBlush >= 42)) {
       EV.Chars.RT.earFlare = 1;
       const expr = (G.blush + addBlush >= 72) ? "squint" : "blush";
@@ -811,7 +851,7 @@
         body.innerHTML = `<div class="item-grid" id="pSh"></div>`;
         EV.World.PET_BREEDS.forEach(b => {
           const own = G.petsOwned.includes(b.id), c = document.createElement("div"); c.className = `icard${G.activePet===b.id?" eq":""}`;
-          c.innerHTML = `<div class="iart">${EV.World.svgPetThumb(b)}</div><div class="iinfo"><div class="iname">${b.name}</div><div class="isub"><span>${own?"Đã nuôi":"Đón bé"}</span><span class="iprice">${own?"Chọn":`🪙 ${b.price}`}</span></div></div>`;
+          c.innerHTML = `<div class="iart"><svg viewBox="0 0 100 100" width="38" height="38">${EV.World.svgPetThumb(b)}</svg></div><div class="iinfo"><div class="iname">${b.name}</div><div class="isub"><span>${own?"Đã nuôi":"Đón bé"}</span><span class="iprice">${own?"Chọn":`🪙 ${b.price}`}</span></div></div>`;
           c.onclick = () => {
             if (!own) { if (G.coins < b.price) { toast("Thiếu Xu!"); return; } G.coins -= b.price; G.petsOwned.push(b.id); G.petUnlocked = true; EV.Audio.coin(); }
             G.activePet = b.id; renderPetOnStage(); EV.Engine.Save.autoSave(); closeModal(); say(`Bé ${b.name} cưng xỉu luôn!!`);
@@ -855,7 +895,6 @@
     if (RT.tempTimer > 0) { RT.tempTimer -= dt; if (RT.tempTimer <= 0) { RT.tempExpr = null; EV.Chars.Char.renderExpr(RT.expr, false); } }
     if (RT.earFlare > 0) { RT.earFlare = Math.max(0, RT.earFlare - dt * .6); EV.Chars.Char.applyBlush(); }
 
-    // NGỪNG CHẠM 4 GIÂY: ĐỘ ĐỎ MẶT TỰ DỊU DẦN VỀ BÌNH THƯỜNG
     if (G.blush > 0 && (now - RT.lastTouchAt) > 4000) {
       G.blush = Math.max(0, G.blush - dt * 14);
       EV.Chars.Char.applyBlush();
