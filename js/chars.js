@@ -1,9 +1,9 @@
-### File `js/chars.js` (Bản đầy đủ 32 biểu cảm & toàn bộ nhân vật)
-```javascript
+
 (() => {
   window.EV = window.EV || {};
   const $ = id => document.getElementById(id);
 
+  // ==================== PHẦN 1: NHÂN VẬT (BÔNG 32 BIỂU CẢM + NAM 1m80 + 4 NPC + CHIBI) ====================
   const BONG_SVG_INNER = `
     <defs>
       <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffaf7"/><stop offset="68%" stop-color="#fff0e9"/><stop offset="100%" stop-color="#f9dfd4"/></linearGradient>
@@ -77,7 +77,6 @@
         <ellipse id="mkBlushL" cx="174" cy="127.5" rx="12.5" ry="7" fill="url(#baseCheek)"/><ellipse id="mkBlushR" cx="226" cy="127.5" rx="12.5" ry="7" fill="url(#baseCheek)"/>
         <g id="mkDecorLayer"></g>
         <g id="puffMarks" opacity="0"><path d="M165 129 C163 134,167 139,172 138 M235 129 C237 134,233 139,228 138" fill="none" stroke="#e5a3b0" stroke-width="1.35" stroke-linecap="round"/><ellipse cx="171" cy="131" rx="8" ry="5.5" fill="#ff9ab6" opacity=".32"/><ellipse cx="229" cy="131" rx="8" ry="5.5" fill="#ff9ab6" opacity=".32"/></g>
-        <!-- 6 MÀU MẶT NẠ THẬT -->
         <g id="faceMaskLayer" style="display:none" opacity=".9"><path id="faceMaskFill" d="M161 95 C161 68,176 57,200 57 C224 57,239 68,239 95 C239 116,235 129,227 137 C219 144,209 148,200 148 C191 148,181 144,173 137 C165 129,161 116,161 95 Z" fill="#fffafd" stroke="#ffd1e3" stroke-width="1.2"/></g>
         <g id="feverPatch" style="display:none"><rect x="181" y="75" width="38" height="14" rx="4" fill="#9de0ff" stroke="#5bb4e5" stroke-width="1.2" opacity=".92"/><path d="M188 80 L194 84 M198 79 L204 83" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></g>
         <g id="dynBlush" opacity="0" style="transition:opacity .35s"><ellipse cx="173.5" cy="127.5" rx="15" ry="8.5" fill="url(#shyBlush)"/><ellipse cx="226.5" cy="127.5" rx="15" ry="8.5" fill="url(#shyBlush)"/><g id="shyLines" stroke="#ff5c8d" stroke-width=".9" stroke-linecap="round" opacity=".55"><line x1="168" y1="129.5" x2="170.5" y2="125"/><line x1="172" y1="130" x2="174.5" y2="125.5"/><line x1="225.5" y1="130" x2="228" y2="125.5"/><line x1="229.5" y1="129.5" x2="232" y2="125"/></g></g>
@@ -105,9 +104,7 @@
         <path id="browL" d="M168 96.5 Q178 93.8 188 96.5" fill="none" stroke="#2d2630" stroke-width="1.5" stroke-linecap="round"/>
         <path id="browR" d="M212 96.5 Q222 93.8 232 96.5" fill="none" stroke="#2d2630" stroke-width="1.5" stroke-linecap="round"/>
         <g id="mouthG"><path id="mouthFill" d="" fill="#9e354f" opacity="0"/><path id="mouthTeeth" d="" fill="#ffffff" opacity="0"/><path id="lipBase" d="M194 136.2 Q197.2 134.8 200 135.8 Q202.8 134.8 206 136.2 Q200 141.6 194 136.2 Z" fill="#ff84a4" opacity=".58"/><path id="mouthLine" d="M194.5 136.2 Q200 139.8 205.5 136.2" fill="none" stroke="#964255" stroke-width="1.45" stroke-linecap="round"/><path id="poutUnder" d="M197 140.8 Q200 142.2 203 140.8" fill="none" stroke="#c98994" stroke-width="1.2" stroke-linecap="round" opacity="0"/><ellipse id="lipShine" cx="200" cy="138.8" rx="2.3" ry=".75" fill="#ffffff" opacity=".72"/></g>
-        <g id="headKissMarks"></g>
-        <g id="frontHair"></g>
-        <g id="headAccLayer"></g>
+        <g id="headKissMarks"></g><g id="frontHair"></g><g id="headAccLayer"></g>
       </g>
       <g id="eatOverlay" style="display:none">
         <path d="M238 173 C252 198,258 224,254 240 C249 250,238 248,234 236 C232 222,231 200,229 186 Z" fill="url(#skin)" stroke="#9b7078" stroke-width="1.15"/>
@@ -136,7 +133,6 @@
       : `<path d="M157 104 C148 120,144 138,144 157 L162 158 C162 142,163 128,166 118 Z" fill="${outfit.top}" stroke="#09080f" stroke-width="1.3"/>`;
     const slvR = longSlv ? `<path d="M243 104 C254 134,256 172,250 214 L238 214 C243 178,242 144,236 118 Z" fill="${outfit.top}" stroke="#09080f" stroke-width="1.3"/>`
       : `<path d="M243 104 C252 120,256 138,256 157 L238 158 C238 142,237 128,234 118 Z" fill="${outfit.top}" stroke="#09080f" stroke-width="1.3"/>`;
-
     return `
       <ellipse cx="200" cy="582" rx="46" ry="7.5" fill="rgba(55,65,90,.16)"/>
       <path d="M150 28 C146 -4,162 -38,200 -40 C238 -38,254 -4,250 28 L242 46 L158 46 Z" fill="#12111a" stroke="#09080f" stroke-width="1.3"/>
@@ -245,11 +241,7 @@
   };
 
   const Char = {
-    init() {
-      const svg = $("bongSvg");
-      if (svg && !svg.children.length) svg.innerHTML = BONG_SVG_INNER;
-      this.setCamera("face");
-    },
+    init() { const svg = $("bongSvg"); if (svg && !svg.children.length) svg.innerHTML = BONG_SVG_INNER; this.setCamera("face"); },
     updateMouth(e) {
       const lb=$("lipBase"),mf=$("mouthFill"),mt=$("mouthTeeth"),ml=$("mouthLine"),ls=$("lipShine"),pu=$("poutUnder");
       if(!lb)return;
@@ -257,7 +249,6 @@
       lb.setAttribute("fill",RT.lipCol);lb.setAttribute("opacity",sc?RT.lipOp*.42:RT.lipOp);
       mf.setAttribute("opacity","0");mt.setAttribute("opacity","0");pu.setAttribute("opacity","0");
       ls.setAttribute("opacity",sc?".2":".72");ls.setAttribute("cy","138.8");
-
       if(["happy","tickle","smile_closed","starry"].includes(e)){
         mf.setAttribute("d","M191.8 135.4 Q200 133.8 208.2 135.4 Q205.8 144 200 144 Q194.2 144 191.8 135.4 Z");mf.setAttribute("opacity",".96");
         mt.setAttribute("d","M192.8 135.6 Q200 134.4 207.2 135.6 L206.4 137.5 Q200 137.9 193.6 137.5 Z");mt.setAttribute("opacity",".94");
@@ -324,7 +315,6 @@
       stg.classList.toggle("mood-yandere", yan);
       this.setYandereOverlay(yan);
       if ($("vignetteOverlay")) $("vignetteOverlay").style.opacity = yan ? "0.92" : (sc ? "0.45" : "0");
-
       if (sfx) {
         if (yan) { EV.Audio.yandereSting(); EV.Audio.startHeartbeat(); setTimeout(() => EV.Audio.voice("yanLaugh"), 320); stg.classList.remove("shake"); void stg.offsetWidth; stg.classList.add("shake"); this.flashRed(); }
         else { EV.Audio.stopHeartbeat(); if (e === "jealous" || e === "furious") { EV.Audio.horrorBoom(); stg.classList.remove("shake"); void stg.offsetWidth; stg.classList.add("shake"); } else if (e === "cry" || e === "cry_sob") EV.Audio.voice("sniff"); else if (e === "sleepy") EV.Audio.voice("yawn"); }
@@ -451,14 +441,8 @@
   };
 
   EV.Chars = { RT, Char, renderBoySvg, chibiCoupleSvg, npcPortraitSvg };
-})();
 
-File js/data-world.js (136 món tách Bánh & Kem · 30 đồ Nam · Đồ Nữ · 6 Mặt nạ · 15 Địa điểm hoạt họa · 20 Thú cưng)
-
-(() => {
-  window.EV = window.EV || {};
-
-  // ICON ĐỒ ĂN ĐÃ TÁCH RÕ BÁNH NGỌT (cake/macaron) VS KEM (ice/bingsu)
+  // ==================== PHẦN 2: THẾ GIỚI (136 MÓN + 30 ĐỒ NAM + ĐỒ NỮ + 6 MẶT NẠ + 15 ĐỊA ĐIỂM + 20 THÚ CƯNG) ====================
   function svgFoodArt(kind, c1, c2) {
     const s = {
       boba:`<rect x="13" y="13" width="16" height="22" rx="3" fill="${c1}" stroke="#593a42" stroke-width="1.3"/><rect x="11" y="11" width="20" height="4" rx="2" fill="${c2}" stroke="#593a42" stroke-width="1.2"/><line x1="21" y1="4" x2="21" y2="12" stroke="#593a42" stroke-width="2.4" stroke-linecap="round"/><circle cx="17" cy="31" r="1.8" fill="#2e1b18"/><circle cx="21" cy="32" r="1.8" fill="#2e1b18"/><circle cx="25" cy="31" r="1.8" fill="#2e1b18"/>`,
@@ -494,7 +478,6 @@ File js/data-world.js (136 món tách Bánh & Kem · 30 đồ Nam · Đồ Nữ 
     return `<svg viewBox="0 0 42 42" width="38" height="38">${m[cat]||m.set}</svg>`;
   }
 
-  // 136 MÓN ĂN (BÁNH NGỌT DÙNG cake/macaron, KEM DÙNG ice/bingsu, KHÔNG CẢNH BÁO MÓN GHÉT!)
   const FOOD_CATS = ["Trà sữa","Sữa tươi","Sinh tố/Ép","Bánh ngọt","Kem lạnh","Món Nhật","Món Hàn","Món Việt","Ăn nhanh & Vặt"];
   function mkF(cat, defKind, raw) {
     return raw.trim().split("\n").map((l, i) => {
@@ -543,7 +526,6 @@ Nước ép táo xanh bạc hà|34|12|13|6|#b8e882|#72b852
 Nước ép ổi hồng tươi|32|12|14|7|#ff94a8|#d9f2b8
 Nước ép lựu đỏ đẹp da|40|12|16|8|#e04868|#ffb8c6
 Soda đào chanh vàng|34|10|15|7|#ffb38a|#fff09e`),
-    // BÁNH NGỌT RIÊNG (DÙNG ICON cake / macaron!)
     ...mkF(3,"cake",`Bánh Tiramisu mềm mịn|56|24|24|14|#d9b28c|#5c3724|cake|1
 Bánh su kem nhân vani|36|20|22|12|#f5d298|#fff8e0|cake|1
 Hộp Macaron pastel|66|18|25|14|#ffb8d2|#a8e0ff|macaron|1
@@ -555,7 +537,6 @@ Waffle dâu tây mật ong|54|25|23|13|#e6b575|#ff7597|cake|1
 Red Velvet phô mai|56|22|21|11|#c9324e|#fff|cake
 Socola Nama trà xanh|62|15|21|11|#6cb368|#3c703a|macaron
 Bánh quy bơ hình mèo|32|16|18|9|#e8c28c|#784e30|macaron`),
-    // KEM LẠNH RIÊNG (DÙNG ICON ice / bingsu!)
     ...mkF(4,"ice",`Kem đào tươi viên tròn|38|16|24|14|#ffb8c8|#ff7597|ice|1|0,1,2
 Kem ốc quế vani dâu|28|14|18|8|#ffd6e5|#fff8eb|ice||0,1,2
 Bingsu xoài sữa đá bào|72|26|24|13|#ffd452|#fff9eb|bingsu||1,2,3
@@ -613,7 +594,6 @@ Nem chua rán phố cổ|34|22|18|8|#e69c4c|#ff5c42|snack||2,3
 Kẹo dẻo đào Nhật Bản|24|10|17|8|#ffb8cc|#ff7597|snack
 Bắp rang bơ Caramel|32|16|18|8|#f0c265|#c97e32|snack
 Bánh đồng xu phô mai|38|24|19|9|#e6ad52|#ffe680|cake||1,2,3`),
-    // 10 MÓN GHÉT (HOÀN TOÀN KHÔNG ĐÁNH DẤU CẢNH BÁO TRONG MENU!)
     {id:"fd_h1",cat:0,kind:"boba",name:"Cà phê đen không đường",price:25,hun:4,moo:-20,aff:-12,c1:"#241914",c2:"#3b2a22",hate:1,slots:[0,1,2,3],msg:"Ọe… đắng nghét như thuốc bắc thế này sao uống nổi?! Cố tình trêu {bSelf} à?!"},
     {id:"fd_h2",cat:2,kind:"juice",name:"Nước ép cần tây nguyên chất",price:28,hun:6,moo:-22,aff:-14,c1:"#629e4a",c2:"#9ed478",hate:1,slots:[0,1,2,3],msg:"Kinh quá!! Mùi hăng nồng xộc thẳng lên mũi luôn rồi nè, bỏ ra đi!!"},
     {id:"fd_h3",cat:2,kind:"juice",name:"Sinh tố rau diếp cá",price:26,hun:6,moo:-24,aff:-15,c1:"#4f823b",c2:"#80b868",hate:1,slots:[0,1,2,3],msg:"Áa mùi tanh lợm giọng quá đi mất!! Đừng ép {bSelf} uống cái này mà!!"},
@@ -626,7 +606,6 @@ Bánh đồng xu phô mai|38|24|19|9|#e6ad52|#ffe680|cake||1,2,3`),
     {id:"fd_h10",cat:5,kind:"sushi",name:"Natto đậu tương lên men",price:45,hun:14,moo:-22,aff:-14,c1:"#9c6d3e",c2:"#e6d4b5",hate:1,slots:[1,2,3],msg:"Nhớt nhát lại nồng nặc mùi lên men… nhìn thôi đã nổi da gà!!"}
   ];
 
-  // 30 BỘ TRANG PHỤC CỦA CHÀNG TRAI (1m80)
   const BOY_OUTFITS = `m1|Áo thun đen & Quần tây (Mặc định)|0|1|#181720|tee|#21232e|#f5f7fc
 m2|Áo thun trắng basic & Jean xanh|60|1|#f7f9fc|tee|#364d73|#f5f7fc
 m3|Sơ mi trắng mở cổ & Quần tây đen|90|1|#ffffff|shirt|#1d1f29|#1b1c24
@@ -657,11 +636,9 @@ m27|Áo len cổ lọ xám tro mềm|170|8|#585d6b|turtle|#21232e|#1c1d26
 m28|Bộ đồ ngủ lụa đen (Phòng riêng)|210|8|#1f1c29|shirt|#1f1c29|#f5f7fc
 m29|Vest đen cà vạt dự tiệc|280|9|#14141c|blazer|#14141c|#121218
 m30|Lễ phục Chú Rể Trắng Đen 💍|450|10|#161722|blazer|#161722|#12131a`.trim().split("\n").map(l => {
-    const p = l.split("|");
-    return { id:p[0], name:p[1], price:+p[2], lv:+p[3], top:p[4], neck:p[5], pants:p[6], shoe:p[7] };
+    const p = l.split("|"); return { id:p[0], name:p[1], price:+p[2], lv:+p[3], top:p[4], neck:p[5], pants:p[6], shoe:p[7] };
   });
 
-  // 6 LOẠI MẶT NẠ TỪ RẺ TỚI ĐẮT CÓ MÀU THẬT + TẨY TRANG
   const FACE_MASKS = [
     {id:"mk_cuc", name:"Mặt nạ Dưa leo mát (Xanh nhạt)", price:30, col:"#d9f7dc", stroke:"#7bc986", aff:8, hyg:10, moo:8},
     {id:"mk_rice",name:"Mặt nạ Sữa gạo (Trắng sữa)", price:45, col:"#fffdf5", stroke:"#e6d5b8", aff:10, hyg:12, moo:10},
@@ -671,7 +648,6 @@ m30|Lễ phục Chú Rể Trắng Đen 💍|450|10|#161722|blazer|#161722|#12131
     {id:"mk_gld", name:"Mặt nạ Vàng 24K Hoàng gia (Vàng ánh)", price:210, col:"#ffe799", stroke:"#d49b2a", aff:28, hyg:28, moo:22}
   ];
 
-  // ĐỒ NỮ (GIỮ ĐẦY ĐỦ + MẶC ĐỊNH HIME-CUT & TẤT ĐÙI REN ĐÃ FIX!)
   function buildFittedSvg(part,sty,c1,c2){
     if(part==="set"){
       if(sty==="offsh")return{cloth:`<path d="M155 190 Q200 198 245 190 C246 206,243 222,236 234 L227 256 Q200 262 173 256 L164 234 C157 222,154 206,155 190 Z" fill="${c1}" stroke="#1c1622" stroke-width="1.35"/><path d="M156 189 Q168 197 180 191 Q190 198 200 192 Q210 198 220 191 Q232 197 244 189" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".88"/><path d="M173 252 L227 252 L250 352 Q200 360 150 352 Z" fill="${c2}" stroke="#1c1622" stroke-width="1.4"/><rect x="173" y="250" width="54" height="5" rx="2" fill="${c1}"/>`,sL:`<path d="M152 186 C147 196,143 208,141 220 L156 221 C158 210,160 198,163 190 Z" fill="${c1}" stroke="#1c1622" stroke-width="1.3"/>`,sR:`<path d="M248 186 C254 196,258 208,260 220 L245 221 C243 210,240 198,237 190 Z" fill="${c1}" stroke="#1c1622" stroke-width="1.3"/>`,col:`<path d="M151 192 Q200 202 249 192" fill="none" stroke="${c2}" stroke-width="2" opacity=".7"/>`};
@@ -692,7 +668,6 @@ m30|Lễ phục Chú Rể Trắng Đen 💍|450|10|#161722|blazer|#161722|#12131
       return`<path d="M173 252 L227 252 L250 352 Q200 364 150 352 Z" fill="${c1}" stroke="#282330" stroke-width="1.45"/><path d="M182 254 L169 354 M194 254 L189 357 M206 254 L211 357 M218 254 L231 354" stroke="${c2}" stroke-width="1.3" opacity=".35"/>`;
     }
     if(part==="shoes"){
-      // TẤT ĐÙI & TẤT BẮP CHÂN ĐÃ FIX KHÍT 100% ĐƯỜNG CONG CHÂN!
       const stockThigh=`<path d="M167.4 396 C168.5 416,170.5 432,173 446 C171 478,173 514,177 548 L190 548 C194 514,196 478,193 446 C195 432,196 416,195.8 396 Q181.6 401 167.4 396 Z M232.6 396 C231.5 416,229.5 432,227 446 C229 478,227 514,223 548 L210 548 C206 514,204 478,207 446 C205 432,204 416,204.2 396 Q218.4 401 232.6 396 Z" fill="${c2}" stroke="#0d0c12" stroke-width="1.1"/><path d="M167.4 396 Q181.6 401 195.8 396 M204.2 396 Q218.4 401 232.6 396" fill="none" stroke="#fff5f8" stroke-width="2" stroke-dasharray="2 2"/>`;
       if(sty==="mary")return{stock:stockThigh,shoe:`<path d="M175 552 Q183 557 191 552 L192 577 Q181 582 170 576 Z M225 552 Q217 557 209 552 L208 577 Q219 582 230 576 Z" fill="${c1}" stroke="#0a090e" stroke-width="1.25"/><path d="M175 558 L191 558 M209 558 L225 558" stroke="#e6dce3" stroke-width="1.6"/>`};
       if(sty==="boot")return{stock:stockThigh,shoe:`<path d="M174 538 L192 538 L192 577 Q181 582 171 576 Z M208 538 L226 538 L229 576 Q219 582 208 577 Z" fill="${c1}" stroke="#1c1620" stroke-width="1.3"/>`};
@@ -801,7 +776,6 @@ a29|Khăn voan cô dâu trắng 💍|10|450|veil|#ffffff|#ffe6f2`)
     nail:[["nl_pink","Hồng thạch tự nhiên",0,"#ff94b6"],["nl2","Trắng sữa ngọc trai",60,"#fff5f8"],["nl3","Đỏ cherry nổi bật",75,"#e6355c"],["nl4","Đen cá tính",80,"#24222c"],["nl5","Xanh xám đồng điệu",75,"#6e96bd"],["nl6","Tím pastel mộng mơ",80,"#b99cff"],["nl7","Cam đào tươi tắn",70,"#ff9475"],["nl8","Đỏ rượu quyến rũ",90,"#8c1a36"],["nl9","Xanh mint mát mắt",75,"#8ce6cf"],["nl10","Vàng champagne lấp lánh",95,"#f0d47a"]]
   };
 
-  // MẶC ĐỊNH MẪU 1 HIME-CUT + AHOGE!
   const SALON_HAIR = `hr_hime|Đen Hime-Cut Tiểu Thư + Ahoge ⭐|0|1|#312f42|#1a1826|#0d0c14|hime|ngo
 hr2|Đen dài sóng lơi • Mái ngố|80|1|#2b2938|#181722|#0f0e17|long|ngo
 hr3|Đen buộc hai bên cute • Mái ngố|110|2|#2b2938|#181722|#0f0e17|twin|ngo
@@ -831,7 +805,6 @@ hr19|Đen Hime-Cut Cô Dâu 💍|320|10|#312f42|#1a1826|#0d0c14|hime|ngo`.trim()
     {id:"gf_ring",name:"Cặp Nhẫn Bạc Đính Ước",price:520,lv:8,aff:65,tru:15,moo:40,c1:"#e6f2ff",c2:"#ff7aa8",msg:"Anh đeo vào ngón tay cho em đi… từ nay em chính thức bị anh khóa chặt rồi nhé!"}
   ];
 
-  // 20 THÚ CƯNG
   const PET_BREEDS=`cat_aln|Mèo Anh lông ngắn|cat|180|#9ea4b2|#d9dde6|#e6a535
 cat_bt|Mèo Ba Tư bông xù|cat|260|#fff2e6|#e6cfba|#5ea361
 cat_xm|Mèo Xiêm mặt đen|cat|210|#f0e2cc|#3d302c|#4ea3eb
@@ -855,7 +828,6 @@ dog_dc|Dachshund xúc xích|dog|230|#8c5234|#d9a482|#2b1c16`.trim().split("\n").
   const PET_ITEMS=[{id:"pi1",name:"Pate cá hồi tươi",type:"food",price:35,hun:32,hap:16,bond:4,c1:"#ff8c75",c2:"#e0e6ef"},{id:"pi2",name:"Hạt dinh dưỡng",type:"food",price:30,hun:28,hap:12,bond:3,c1:"#b57f50",c2:"#f5ebd6"},{id:"pi3",name:"Súp thưởng Churu",type:"food",price:25,hun:18,hap:24,bond:5,c1:"#ff9ebb",c2:"#fff0f5"},{id:"pi4",name:"Xương gặm sữa",type:"food",price:28,hun:22,hap:18,bond:4,c1:"#fff8eb",c2:"#e6d2b5"},{id:"pi5",name:"Cần câu lông vũ",type:"toy",price:45,hun:0,hap:28,bond:6,c1:"#ff6b9d",c2:"#ffd452"},{id:"pi6",name:"Bóng len sắc màu",type:"toy",price:35,hun:0,hap:24,bond:5,c1:"#8cb8ff",c2:"#ff9ebb"},{id:"pi7",name:"Chuột bông chít chít",type:"toy",price:40,hun:0,hap:26,bond:5,c1:"#b8bdc9",c2:"#ff9ebb"},{id:"pi8",name:"Sữa tắm bọt thơm",type:"bath",price:38,hun:0,hap:20,bond:5,c1:"#a8e6ff",c2:"#fff"}];
   function svgPetThumb(p){const isC=p.type==="cat",ea=isC?`<path d="M26 42 L22 18 L44 30 Z M74 42 L78 18 L56 30 Z" fill="${p.c1}" stroke="#2e2428" stroke-width="2.5"/><path d="M29 38 L27 25 L39 32 Z M71 38 L73 25 L61 32 Z" fill="#ffb8cc"/>`:`<ellipse cx="22" cy="44" rx="10" ry="18" transform="rotate(14 22 44)" fill="${p.c1}" stroke="#2e2428" stroke-width="2.5"/><ellipse cx="78" cy="44" rx="10" ry="18" transform="rotate(-14 78 44)" fill="${p.c1}" stroke="#2e2428" stroke-width="2.5"/>`;return`<ellipse cx="50" cy="89" rx="26" ry="6" fill="rgba(0,0,0,.15)"/><path d="M72 78 Q92 66 86 48" fill="none" stroke="${p.c1}" stroke-width="7" stroke-linecap="round"/><ellipse cx="50" cy="72" rx="22" ry="18" fill="${p.c1}" stroke="#2e2428" stroke-width="2.5"/><ellipse cx="50" cy="75" rx="12" ry="11" fill="${p.c2}" opacity=".85"/>${ea}<circle cx="50" cy="45" r="24" fill="${p.c1}" stroke="#2e2428" stroke-width="2.5"/><ellipse cx="50" cy="52" rx="13" ry="9" fill="${p.c2}" opacity=".75"/><circle cx="40" cy="43" r="4.2" fill="${p.eye}"/><circle cx="38.8" cy="41.6" r="1.4" fill="#fff"/><circle cx="60" cy="43" r="4.2" fill="${p.eye}"/><circle cx="58.8" cy="41.6" r="1.4" fill="#fff"/><ellipse cx="33" cy="50" rx="4" ry="2.2" fill="#ff8eb2" opacity=".6"/><ellipse cx="67" cy="50" rx="4" ry="2.2" fill="#ff8eb2" opacity=".6"/><polygon points="47,49 53,49 50,52" fill="#ff6b8b"/><path d="M44 54 Q47 58 50 54 Q53 58 56 54" fill="none" stroke="#36262a" stroke-width="2" stroke-linecap="round"/>`;}
 
-  // 15 ĐỊA ĐIỂM CÓ HOẠT HỌA SVG ĐỘNG (MÂY TRÔI, SỨA BƠI, ĐÈN CHIẾU PHIM, SÓNG BIỂN, ÁNH SAO NHẤP NHÁY...)
   const LOCATIONS=[
     {id:"milktea",name:"Quán Trà Sữa",dist:"Ăn uống",lv:1,tru:0,aff:0,fee:15,slots:[0,1,2,3],bg:["#fff4e6","#f7dec0","#e8c19e"],sc:"cafe",spots:[{x:"7%",y:"44%",txt:"🧋 Quầy pha chế",fn:"mg_boba"},{x:"68%",y:"46%",txt:"🪟 Ngồi cửa sổ",fn:"spot"}],lines:["Quán này pha trân châu đường đen dẻo thơm ngon cực!","Ngồi góc cửa sổ ngắm phố thích ghê á~"]},
     {id:"bakery",name:"Tiệm Bánh Ngọt",dist:"Ăn uống",lv:2,tru:15,aff:80,fee:20,slots:[0,1,2],bg:["#fff0f5","#ffd9e8","#f2bad2"],sc:"bakery",spots:[{x:"66%",y:"44%",txt:"🍰 Tủ bánh kem",fn:"open_food"}],lines:["Mùi bơ nướng với vani trong tiệm làm {bSelf} đói bụng quá!"]},
@@ -874,14 +846,13 @@ dog_dc|Dachshund xúc xích|dog|230|#8c5234|#d9a482|#2b1c16`.trim().split("\n").
     {id:"bongroom",name:"Phòng Riêng Của Bông",dist:"Riêng tư",lv:7,tru:75,aff:1100,fee:0,slots:[0,1,2,3],bg:["#fff0f6","#ffd9e8","#f5bed5"],sc:"room",spots:[{x:"66%",y:"42%",txt:"🛏️ Góc giường êm",fn:"open_intimate"},{x:"8%",y:"46%",txt:"🎁 Kệ Quà & Tủ",fn:"open_gifts"}],lines:["Phòng riêng của em chỉ mở cho mình anh bước vào thôi đấy, anh yêu~"]}
   ];
 
-  // HOẠT HỌA SVG ĐỘNG CHO TỪNG ĐỊA ĐIỂM
   function svgLocArt(loc) {
     const g = `<defs><linearGradient id="bg_${loc.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${loc.bg[0]}"/><stop offset="60%" stop-color="${loc.bg[1]}"/><stop offset="100%" stop-color="${loc.bg[2]}"/></linearGradient></defs><rect width="400" height="395" fill="url(#bg_${loc.id})"/>`;
     let d = "";
     if (loc.sc === "cafe" || loc.sc === "bakery") {
       d = `<rect x="0" y="255" width="400" height="140" fill="rgba(165,110,75,.18)"/><rect x="18" y="65" width="125" height="96" rx="8" fill="#d9f2ff" stroke="#8c6248" stroke-width="4"/><g opacity=".65"><circle cx="46" cy="95" r="14" fill="#fff"><animate attributeName="cx" values="42;95;42" dur="14s" repeatCount="indefinite"/></circle></g><line x1="80" y1="65" x2="80" y2="161" stroke="#8c6248" stroke-width="2.5"/><rect x="255" y="72" width="126" height="68" rx="6" fill="#3a2822" stroke="#c99c72" stroke-width="2"/><text x="270" y="100" font-size="11" fill="#ffd9a8" font-weight="bold">MENU QUÁN</text><text x="270" y="120" font-size="9.5" fill="#fff">• Trân châu đ.đen</text><rect x="0" y="248" width="400" height="12" fill="#b88258"/>`;
     } else if (loc.sc === "aqua") {
-      d = `<path d="M0 110 Q200 20 400 110 L400 395 L0 395 Z" fill="rgba(12,65,110,.35)"/><g opacity=".72"><ellipse cx="75" cy="145" rx="14" ry="9" fill="rgba(255,180,235,.75)"><animate attributeName="cy" values="145;118;145" dur="4.5s" repeatCount="indefinite"/></ellipse><ellipse cx="325" cy="120" rx="16" ry="10" fill="rgba(150,230,255,.78)"><animate attributeName="cy" values="120;150;120" dur="5.2s" repeatCount="indefinite"/></ellipse><circle cx="130" cy="240" r="4" fill="rgba(255,255,255,.5)"><animate attributeName="cy" values="280;70" dur="4s" repeatCount="indefinite"/></circle><circle cx="290" cy="220" r="3" fill="rgba(255,255,255,.45)"><animate attributeName="cy" values="300;60" dur="3.4s" repeatCount="indefinite"/></circle></g>`;
+      d = `<path d="M0 110 Q200 20 400 110 L400 395 L0 395 Z" fill="rgba(12,65,110,.35)"/><g opacity=".72"><ellipse cx="75" cy="145" rx="14" ry="9" fill="rgba(255,180,235,.75)"><animate attributeName="cy" values="145;118;145" dur="4.5s" repeatCount="indefinite"/></ellipse><ellipse cx="325" cy="120" rx="16" ry="10" fill="rgba(150,230,255,.78)"><animate attributeName="cy" values="120;150;120" dur="5.2s" repeatCount="indefinite"/></ellipse><circle cx="130" cy="240" r="4" fill="rgba(255,255,255,.5)"><animate attributeName="cy" values="280;70" dur="4s" repeatCount="indefinite"/></circle></g>`;
     } else if (loc.sc === "cinema") {
       d = `<rect x="42" y="28" width="316" height="118" rx="6" fill="rgba(255,248,225,.14)" stroke="rgba(255,255,255,.22)" stroke-width="2"/><polygon points="200,395 42,146 358,146" fill="rgba(255,240,200,.08)"><animate attributeName="opacity" values="0.06;0.14;0.06" dur="2.8s" repeatCount="indefinite"/></polygon><g fill="#5c162b"><rect x="18" y="310" width="66" height="85" rx="12"/><rect x="96" y="310" width="66" height="85" rx="12"/><rect x="238" y="310" width="66" height="85" rx="12"/><rect x="316" y="310" width="66" height="85" rx="12"/></g>`;
     } else if (loc.sc === "room") {
@@ -902,3 +873,4 @@ dog_dc|Dachshund xúc xích|dog|230|#8c5234|#d9a482|#2b1c16`.trim().split("\n").
 
   EV.World = { svgFoodArt, svgWearArt, FOOD_CATS, FOODS, BOY_OUTFITS, FACE_MASKS, buildFittedSvg, WARDROBE, BEAUTY, SALON_HAIR, GIFTS, PET_BREEDS, PET_ITEMS, LOCATIONS, svgLocArt, svgPetThumb };
 })();
+
