@@ -60,11 +60,9 @@
     const sh = W.WARDROBE.shoes.find(x => x.id === G.eq.shoes) || W.WARDROBE.shoes[0];
     const shO = W.buildFittedSvg("shoes", sh.sty, sh.c1, sh.c2);
     $("stockingLayer").innerHTML = shO.stock || ""; $("shoesLayer").innerHTML = shO.shoe || "";
-
     const ac = W.WARDROBE.acc.find(x => x.id === G.eq.acc) || W.WARDROBE.acc[0];
     const aO = W.buildFittedSvg("acc", ac.sty, ac.c1, ac.c2);
     $("headAccLayer").innerHTML = aO.h; $("neckAccLayer").innerHTML = aO.n;
-
     const lp = W.BEAUTY.lip.find(x => x[0] === G.mk.lip) || W.BEAUTY.lip[0];
     RT.lipCol = lp[3]; RT.lipOp = lp[4]; EV.Chars.Char.updateMouth(RT.tempTimer > 0 ? RT.tempExpr : RT.expr);
     const bl = W.BEAUTY.blush.find(x => x[0] === G.mk.blush) || W.BEAUTY.blush[0];
@@ -114,7 +112,7 @@
     else if (fn === "open_intimate") $("actIntimate").click();
     else if (fn === "do_snap") takePolaroidPhoto();
     else {
-      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("smile_soft", 1.2);
+      EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("happy", 1.2);
       EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
       say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
     }
@@ -248,7 +246,7 @@
     }
   }
 
-  // ĐIỆN THOẠI MESSENGER: KHÔNG LẶP TIN NHẮN CŨ, MỐC GIỜ THỰC TẾ, TỰ CUỘN XUỐNG MỚI NHẤT!
+  // SỬA BOX MESSENGER ĐỂ TRẢ LỜI SẼ HIỆN NÚT HẸN GẶP + CUỘN ĐÚNG
   function slotTimeStr(addMin = 0) {
     const baseH = [8, 12, 16, 20][EV.State.G.timeSlot] || 8;
     const m = (12 + addMin + Math.floor(Math.random() * 8)) % 60;
@@ -256,9 +254,9 @@
   }
   function pushBongPhoneMsg() {
     const G = EV.State.G;
-    if (G.pendingPhoneChat) return; // Đang có tin chờ thì không đẩy chồng thêm!
+    if (G.pendingPhoneChat) return;
     const av = EV.Story.BONG_PHONE_CHATS.filter(p => G.lv >= p.min && G.lv <= p.max && !G.seenPhone.includes(p.id));
-    if (!av.length) return; // Đã nhắn hết tin của cấp này -> không lặp lại!
+    if (!av.length) return;
     const p = pick(av); G.pendingPhoneChat = p;
     G.phoneMsgs.push({from:"Bông 💕", text:EV.Engine.fmtBong(p.q), time:slotTimeStr(0)});
     if (G.phoneMsgs.length > 30) G.phoneMsgs.shift();
@@ -272,6 +270,7 @@
     G.trapMsg = pick(av); $("phoneDot").classList.add("on");
     toast(`📱 Tin nhắn mới từ ${G.trapMsg.from}`);
   }
+
   function openPhoneModal() {
     const G = EV.State.G; $("phoneDot").classList.remove("on");
     if (!G.pendingPhoneChat) pushBongPhoneMsg();
@@ -281,7 +280,9 @@
         const logHtml = G.phoneMsgs.slice(-14).map(m => `<div class="msg-row ${m.from==="Bạn"?"me":"her"}"><div class="msg-b">${m.text}</div><div class="msg-t">${m.from} • ${m.time}</div></div>`).join("");
         const hasMore = EV.Story.BONG_PHONE_CHATS.some(p => G.lv >= p.min && G.lv <= p.max && !G.seenPhone.includes(p.id));
         body.innerHTML = `<div class="chat-log" id="cLog">${logHtml}</div>${cur ? `<div class="info-card"><div class="info-tag">Trả lời Bông (⚡ 1 Lượt)</div><div class="info-desc">"${EV.Engine.fmtBong(cur.q)}"</div></div><div class="choice-col" id="phR"></div>` : (hasMore ? `<button class="choice-btn" id="newPh" style="text-align:center">💬 Chủ động nhắn hỏi thăm Bông</button>` : `<div class="info-card"><div class="info-desc">Bông đang bận chút việc riêng, lên cấp tiếp theo hoặc qua buổi mới em ấy sẽ nhắn thêm cho bạn nhé!</div></div>`)}`;
+        
         requestAnimationFrame(() => { const cl = $("cLog"); if (cl) cl.scrollTop = cl.scrollHeight; });
+        
         if (cur) {
           shuffle([{...cur.good,t2:"good"},{...cur.mid,t2:"mid"},{...cur.bad,t2:"bad"}]).forEach(o => {
             const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
@@ -294,7 +295,7 @@
               G.pendingPhoneChat = null;
               if (o.t2 === "bad") { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, ang:24, hrt:16, jea:o.cause==="other_girl"?28:0, obs:10}, {cause:o.cause}); say(o.r); toast("💔 Bông không vui rồi!"); }
               else { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, xu:15}); EV.Audio.voice("giggle"); say(o.r); toast(`💌 +${o.aff} 💖`); }
-              $("sheetTabs").children[0].click();
+              $("sheetTabs").children[0].click(); // Tự tải lại tab Messenger
             };
             $("phR").appendChild(b);
           });
@@ -306,71 +307,19 @@
         const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
         body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><div class="iart">${ava}</div><div><div class="info-tag">${tr.from}</div><div class="info-desc">"${tr.text}"</div></div></div><div class="choice-col" id="npcRep"></div>`;
         
-        // Nút Hẹn Gặp Riêng nếu là tin nhắn rủ đi chơi từ NPC Nữ phụ
+        // CHỖ NÀY LÀ NÚT HẸN GẶP RIÊNG NPC!
         if (["khahan", "baongoc", "thanhhang"].includes(tr.npcId) && (tr.text.includes("mời") || tr.text.includes("đi") || tr.text.includes("ăn"))) {
-            const btnMeet = document.createElement("button"); btnMeet.className = "choice-btn"; 
-            btnMeet.innerHTML = `🤫 Đồng ý hẹn gặp riêng trực tiếp (Trốn Bông)`;
-            btnMeet.style.borderColor = "rgba(255,36,78,.6)"; btnMeet.style.color = "#ff4769";
-            btnMeet.onclick = () => {
-                if (!EV.Engine.useAP(1)) return;
-                G.trapMsg = null; closeModal();
-                EV.NPCs.showNpcScene(tr.npcId, "cafe"); // Gọi module NPCs ra màn hình
-            };
-            $("npcRep").appendChild(btnMeet);
+          const btnMeet = document.createElement("button"); btnMeet.className = "choice-btn"; 
+          btnMeet.innerHTML = `🤫 Đồng ý hẹn gặp riêng trực tiếp (Trốn Bông)`;
+          btnMeet.style.borderColor = "rgba(255,36,78,.6)"; btnMeet.style.color = "#ff4769";
+          btnMeet.onclick = () => {
+            if (!EV.Engine.useAP(1)) return;
+            G.trapMsg = null; closeModal();
+            if (EV.NPCs && EV.NPCs.showNpcScene) EV.NPCs.showNpcScene(tr.npcId, "cafe"); 
+          };
+          $("npcRep").appendChild(btnMeet);
         }
 
-        tr.opts.forEach(o => {
-          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
-          b.onclick = () => {
-            if (!G.seenNpc.includes(tr.id)) G.seenNpc.push(tr.id);
-            G.trapMsg = null; closeModal();
-            EV.Engine.applyDelta({aff:o.aff, tru:o.tru, jea:o.jea, obs:o.obs, xu:o.xu, hrt:o.hrt, ang:o.cause?28:0}, o.cause ? {cause:o.cause} : {});
-            if (o.cause) { EV.Audio.horrorBoom(); toast("🖤 Cẩn thận! Bông đang để ý tin nhắn đó…"); }
-            if (o.r) say(o.r);
-          };
-          $("npcRep").appendChild(b);
-        });
-      }
-    });
-  }
-            $("phR").appendChild(b);
-          });
-        } else if ($("newPh")) {
-          $("newPh").onclick = () => { pushBongPhoneMsg(); $("sheetTabs").children[0].click(); };
-        }
-      } else {
-        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn mới nào từ bạn bè hay NPC.</div></div>`; return; }
-        const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
-       } else {
-        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn chờ nào.</div></div>`; return; }
-        const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
-        body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><div class="iart">${ava}</div><div><div class="info-tag">${tr.from}</div><div class="info-desc">"${tr.text}"</div></div></div><div class="choice-col" id="npcRep"></div>`;
-        
-        // Nút Hẹn Gặp Riêng nếu là tin nhắn rủ đi chơi từ NPC Nữ phụ
-        if (["khahan", "baongoc", "thanhhang"].includes(tr.npcId) && tr.text.includes("mời") || tr.text.includes("đi")) {
-            const btnMeet = document.createElement("button"); btnMeet.className = "choice-btn"; 
-            btnMeet.innerHTML = `🤫 Đồng ý hẹn gặp riêng trực tiếp (Trốn Bông)`;
-            btnMeet.style.borderColor = "#ff335c"; btnMeet.style.color = "#ff335c";
-            btnMeet.onclick = () => {
-                if (!EV.Engine.useAP(1)) return;
-                G.trapMsg = null; closeModal();
-                EV.NPCs.showNpcScene(tr.npcId, "cafe"); // Gọi NPC ra!
-            };
-            $("npcRep").appendChild(btnMeet);
-        }
-
-        tr.opts.forEach(o => {
-          const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
-          b.onclick = () => {
-            if (!G.seenNpc.includes(tr.id)) G.seenNpc.push(tr.id);
-            G.trapMsg = null; closeModal();
-            EV.Engine.applyDelta({aff:o.aff, tru:o.tru, jea:o.jea, obs:o.obs, xu:o.xu, hrt:o.hrt, ang:o.cause?28:0}, o.cause ? {cause:o.cause} : {});
-            if (o.cause) { EV.Audio.horrorBoom(); toast("🖤 Cẩn thận! Bông đang để ý tin nhắn đó…"); }
-            if (o.r) say(o.r);
-          };
-          $("npcRep").appendChild(b);
-        });
-      }
         tr.opts.forEach(o => {
           const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
           b.onclick = () => {
@@ -558,7 +507,16 @@
           if (G.coins < loc.fee) { toast(`Cần ${loc.fee} 🪙!`); return; }
           if (!EV.Engine.useAP(1)) return;
           if (loc.fee) { G.coins -= loc.fee; EV.Audio.coin(); }
-          G.datesToday++; G.location = loc.id; closeModal();
+          
+          G.datesToday++; closeModal();
+          
+          // Kích hoạt bẫy gặp NPC ở Map nếu đủ điều kiện!
+          if (EV.NPCs && EV.NPCs.checkMapEncounter(loc.id)) {
+            // Không trừ thêm AP nữa vì sự kiện xen ngang
+            G.location = loc.id; return;
+          }
+
+          G.location = loc.id;
           const boyO = W.BOY_OUTFITS.find(o => o.id === G.boyEq) || W.BOY_OUTFITS[0];
           EV.Chars.Char.showCoupleWalk(true, boyO.top);
           say(`Cùng nắm tay tới ${loc.name} nào~`);
@@ -567,7 +525,6 @@
             renderLocationScene();
             EV.Engine.applyDelta({aff:12, tru:3, moo:12, ene:-10});
             checkMilestoneTriggers();
-            if (!EV.NPCs.checkMapEncounter(loc.id)) checkMilestoneTriggers();
           }, 1900);
         };
         $("mpG").appendChild(c);
@@ -681,119 +638,10 @@
 
   function showEndingCard(endObj) { EV.Cutscene.showAnimatedEnding(endObj); }
 
-  function takePolaroidPhoto() {
-    EV.Audio.snap(); const G = EV.State.G, loc = EV.World.LOCATIONS.find(x => x.id === G.location) || EV.World.LOCATIONS[0];
-    const fl = $("flashOverlay"); fl.style.background = "#fff"; fl.style.opacity = ".75"; setTimeout(() => { fl.style.opacity = "0"; fl.style.background = "#ff0033"; }, 160);
-    G.photos.unshift({day:G.day, loc:loc.name, bg:loc.bg, boyTop:(EV.World.BOY_OUTFITS.find(o=>o.id===G.boyEq)||EV.World.BOY_OUTFITS[0]).top, cap:`Ngày ${G.day} • ${loc.name}`});
-    if (G.photos.length > 24) G.photos.pop();
-    EV.Engine.applyDelta({aff:6, moo:8}, {spamKey:"snap"}); say("Chụp chung tấm ảnh đôi dễ thương quá trời luôn~"); toast("📸 Đã lưu Polaroid đôi vào Album!");
-  }
-  function openAlbumModal() {
-    const G = EV.State.G;
-    openModal(`📸 Album Polaroid (${G.photos.length})`, null, body => {
-      if (!G.photos.length) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có ảnh! Bấm nút <b>📸 Chụp</b> để lưu kỷ niệm hai người nhé.</div></div>`; return; }
-      body.innerHTML = `<div class="album-grid" id="alG"></div>`;
-      G.photos.forEach(p => {
-        const c = document.createElement("div"); c.className = "polaroid";
-        c.innerHTML = `<div class="pol-shot" style="background:linear-gradient(180deg,${p.bg[0]},${p.bg[2]})"><svg viewBox="80 140 240 230" width="100%" height="100%">${EV.Chars.chibiCoupleSvg(p.boyTop||"#181720", false)}</svg></div><div class="pol-cap">${p.cap}</div>`;
-        $("alG").appendChild(c);
-      });
-    });
-  }
-
-  function openProfileModal() {
-    const G = EV.State.G, E = EV.Engine, s = G.stats, L = E.lvObj(), nx = E.nextLvObj();
-    openModal("💾 Hồ Sơ, Hành Trình & Lưu Trữ", ["7 Chỉ số","Hành trình","Lưu & Khôi phục"], (body, idx) => {
-      if (idx === 0) {
-        const rows = [["💖 Thiện cảm",s.affection,"#ff5c8d",Math.min(100,(s.affection/(nx?nx.aff:3650))*100)],["🤝 Tin tưởng",s.trust+"%","#3ea3ee",s.trust],["💋 Thân mật",s.intimacy+"%","#ff85b3",s.intimacy],["😢 Tổn thương",s.hurt+"%","#6b84b8",s.hurt],["😠 Tức giận",s.anger+"%","#e85d3c",s.anger],["🖤 Ghen tuông",s.jealousy+"%","#6b479e",s.jealousy],["🔪 Ám ảnh",G.lv>=4?s.obsession+"%":"???","#d91c48",G.lv>=4?s.obsession:0]];
-        body.innerHTML = `<div class="info-card"><div class="info-tag">${L.ico} Lv.${L.lv} · ${L.name}</div><div class="info-desc">Tâm trạng: <b>${E.MOOD_META[G.moodState].label}</b> • Nhịp tim: <b>${G.bpm} BPM</b> • Chuỗi: <b>${G.streak} ngày</b></div></div><div class="stat7-grid">${rows.map(r=>`<div class="stat7-box"><div class="stat7-top"><span>${r[0]}</span><span>${r[1]}</span></div><div class="cbar"><div style="width:${r[3]}%;background:${r[2]}"></div></div></div>`).join("")}</div>`;
-      } else if (idx === 1) {
-        body.innerHTML = `<div class="info-card"><div class="info-tag">📖 Hành Trình Đã Khám Phá</div><div class="info-desc">• Mẩu chuyện Bông đã mở: <b>${G.seenChats.length} / ${EV.Story.SPONT_CHATS.length}</b><br>• Tin nhắn riêng đã trả lời: <b>${G.seenPhone.length} / ${EV.Story.BONG_PHONE_CHATS.length}</b><br>• Sự kiện Nắm tay: <b>${G.seenHand.length} / ${EV.Story.HAND_EVENTS.length}</b><br>• Sự kiện mốc đã đạt: <b>${G.doneMilestones.length}</b> (Đã lỡ: <b>${G.missedMilestones.length}</b>)</div></div><div class="info-card"><div class="info-tag">Ký ức gần đây</div><div class="info-desc" style="font-size:.72rem">${G.memories.length?G.memories.slice(0,6).join("<br>"):"Chưa có kỷ niệm."}</div></div>`;
-      } else {
-        const man = E.Save.getManualMeta();
-        body.innerHTML = `<div class="info-card"><div class="info-tag">💾 Ô Lưu Thủ Công (${man?`Lv.${man.lv}·Ngày ${man.day}`:"Trống"})</div><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="mSv" style="text-align:center">💾 Lưu tay</button><button class="choice-btn" id="mLd" style="text-align:center" ${man?"":"disabled"}>📂 Tải lại</button></div></div><div class="info-card"><textarea class="save-area" id="svTxt" placeholder="Mã Save Xuất / Nhập..."></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="choice-btn" id="exB" style="text-align:center">📤 Xuất mã</button><button class="choice-btn" id="imB" style="text-align:center">📥 Nhập mã</button></div></div><button class="choice-btn" id="rsB" style="text-align:center;color:#d92652">↺ Chơi lại từ đầu</button>`;
-        $("mSv").onclick = () => { E.Save.manualSave(); toast("💾 Đã lưu tay!"); openProfileModal(); };
-        $("mLd").onclick = () => { if (E.Save.loadManual()) { bootSync(); closeModal(); toast("📂 Đã tải lại!"); } };
-        $("exB").onclick = () => { $("svTxt").value = E.Save.exportCode(); toast("📤 Đã xuất mã!"); };
-        $("imB").onclick = () => { if (E.Save.importCode($("svTxt").value)) { bootSync(); closeModal(); toast("📥 Nhập thành công!"); } else toast("❌ Mã sai!"); };
-        $("rsB").onclick = () => { if (confirm("Chơi lại từ Ngày 1?")) { E.Save.resetCurrent(); bootSync(); closeModal(); } };
-      }
-    });
-  }
-
   const fxList = [], fxCanvas = $("fxCanvas"), fctx = fxCanvas.getContext("2d");
   function resizeFx() { const dpr = Math.min(window.devicePixelRatio || 1, 2); fxCanvas.width = $("stage").clientWidth * dpr; fxCanvas.height = $("stage").clientHeight * dpr; fctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   window.addEventListener("resize", resizeFx); resizeFx();
   function spawnFX(x, y, type = "heart") { fxList.push({x,y,type,vx:(Math.random()-.5)*2.1,vy:-(.9+Math.random()*2),s:7+Math.random()*6,a:.95,d:.016,c:type==="bubble"?"#cceeff":pick(["#ff4d7d","#ff7aa8","#ff9ec2"])}); }
-
-  // CHẠM / XOA 17 VÙNG KHÔNG LẶP THOẠI
-  function handleTouch(cx, cy, isRub = false) {
-    const G = EV.State.G, Char = EV.Chars.Char, hit = Char.hitTest(cx, cy), r = $("stage").getBoundingClientRect(), fx = cx - r.left, fy = cy - r.top;
-    if (hit.z === "air") return;
-    if (EV.Engine.isBlocked("touch")) { toast("💢 Bông đang dỗi/giận — Hãy bấm 🕊️ Dỗ em!"); return; }
-    if (["chest","thigh","waist"].includes(hit.z) && G.lv < (hit.z==="waist"?6:7)) {
-      EV.Audio.slap(); Char.nudge(0, 0, -7, 1.1);
-      EV.Engine.applyDelta({aff:-22, tru:-14, ang:44, hrt:26, moo:-24}, {cause:"body_touch"});
-      say("CHÁT!! Đồ biến thái!! Mới quen mà dám chạm vào chỗ đó hả?!"); toast("👋 Bị tát vì đụng chạm quá sớm!"); return;
-    }
-    if ((hit.z === "waist" || hit.z === "neck") && isRub && G.lv >= 3) {
-      EV.Audio.touch(true); EV.Audio.voice("giggle"); Char.setTempExpr("tickle", 1.2); Char.nudge(0, 2, -5, .9);
-      say("Áaaa nhột quá!! Đừng cù lét chỗ đó mà hihi~");
-      for (let i = 0; i < 4; i++) spawnFX(fx + (Math.random() * 20 - 10), fy, "heart");
-      EV.Engine.applyDelta({aff:6, moo:8, xu:5}, {spamKey:"tickle"}); return;
-    }
-    const tier = G.lv <= 2 ? "low" : (G.lv <= 6 ? "mid" : "high");
-    const bank = EV.Story.TOUCH_LINES[hit.z] || EV.Story.TOUCH_LINES.cheek;
-    const pool = bank[tier] || bank.high || bank.mid || bank.low;
-    EV.Audio.touch(true); EV.Audio.voice(hit.z==="ear"||hit.z==="neck"?"giggle":"hm");
-    Char.setTempExpr("smile_soft", 1.0);
-    for (let i = 0; i < 3; i++) spawnFX(fx + (Math.random() * 20 - 10), fy, "heart");
-    EV.Engine.applyDelta({aff:5, tru:2, itm:2, moo:4, bl:0, xu:4}, {spamKey:"pet_"+hit.z});
-    say(pickFresh("tl_" + hit.z + "_" + tier, pool));
-  }
-
-  function handleKiss(cx, cy, isHold = false) {
-    const G = EV.State.G, Char = EV.Chars.Char, hit = Char.hitTest(cx, cy), r = $("stage").getBoundingClientRect(), fx = cx - r.left, fy = cy - r.top;
-    if (hit.z === "air") return;
-    if (EV.Engine.isBlocked("touch")) { toast("💢 Hãy dỗ Bông trước đã!"); return; }
-    const req = hit.z==="lips"||hit.z==="neck"||hit.z==="ear" ? 7 : (hit.z==="chest"||hit.z==="thigh"?8:5);
-    if (G.lv < req) { EV.Audio.voice("ho"); Char.setTempExpr("pout", 1); toast(`🔒 Cần đạt Lv.${req} mới hôn ${hit.lb} được!`); say(`Ưm… chỗ ${hit.lb} chưa tới lúc đó đâu!`); return; }
-    EV.Chars.RT.lastTouchAt = performance.now();
-    G.kissCount++; EV.Audio.kiss(isHold); EV.Audio.voice(isHold?"sighDeep":"ah"); Char.setTempExpr("lightKiss", 1.1); Char.stampKiss(hit);
-    for (let i = 0; i < (isHold?8:4); i++) spawnFX(fx + (Math.random() * 24 - 12), fy, "heart");
-    EV.Engine.applyDelta({aff:isHold?12:7, itm:isHold?8:4, bl:18, moo:6, xu:8}, {spamKey:"kiss_"+hit.z});
-    say(isHold ? pickFresh("kh", ["Ưm… ha~ anh hôn sâu quá… tim em đập loạn mất rồi…","Ha~ môi anh ấm quá, chân em nhũn ra luôn rồi…","Ưm… đừng rời ra vội, hôn em thêm chút nữa đi…"]) : pickFresh("kl", ["Chụt~ tự dưng hôn làm người ta ngại quá đi~","Á… hôn bất ngờ thế tim hẫng một nhịp rồi nè!","Hôn bên kia nữa cho đều đi anh hư~"]));
-  }
-
-  function triggerSpontaneousChat() {
-    const G = EV.State.G;
-    if ($("modalBackdrop").classList.contains("open") || EV.Chars.RT.mode === "bath" || EV.Engine.isBlocked("chat")) return;
-    const pool = EV.Story.SPONT_CHATS.filter(c => G.lv >= c.min && G.lv <= c.max && !G.seenChats.includes(c.id));
-    if (!pool.length) return;
-    const ch = pick(pool); EV.Chars.RT.spontChatPending = ch;
-    EV.Audio.voice("hu"); say(ch.op + " " + ch.q);
-    $("chatPromptTxt").textContent = `💌 Bông: "${EV.Engine.fmtBong(ch.op)}"`; $("chatPromptBar").classList.add("show");
-  }
-
-  function openSpontaneousChatModal() {
-    const G = EV.State.G, ch = EV.Chars.RT.spontChatPending; if (!ch) return;
-    EV.Chars.RT.spontChatPending = null; $("chatPromptBar").classList.remove("show");
-    if (!G.seenChats.includes(ch.id)) G.seenChats.push(ch.id);
-    const opts = shuffle([{...ch.good,aff:14,tru:4,moo:10,xu:18,tier:"good"},{...ch.mid,aff:8,tru:2,moo:6,xu:12,tier:"mid"},{...ch.bad,aff:-14,tru:-8,moo:-18,ang:24,hrt:16,jea:ch.bad.cause==="other_girl"?28:0,obs:10,xu:0,tier:"bad"}]);
-    openModal("💬 Bông đang nói chuyện (⚡ 1 Lượt)", null, body => {
-      body.innerHTML = `<div class="info-card"><div class="info-desc">"${EV.Engine.fmtBong(ch.q)}"</div></div><div class="choice-col" id="spC"></div>`;
-      opts.forEach(o => {
-        const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
-        b.onclick = () => {
-          if (!EV.Engine.useAP(1)) return;
-          closeModal();
-          if (o.tier === "bad") { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, ang:o.ang, hrt:o.hrt, jea:o.jea, obs:o.obs}, {cause:o.cause}); say(o.r); toast("💔 Bông không vui rồi!"); }
-          else { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, xu:o.xu}); EV.Audio.voice("giggle"); say(o.r); toast(`💖 +${o.aff} · +${o.xu} 🪙`); }
-        };
-        $("spC").appendChild(b);
-      });
-    });
-  }
 
   const stgEl = $("stage"); stgEl.addEventListener("contextmenu", e => e.preventDefault());
   stgEl.addEventListener("pointerdown", e => {
