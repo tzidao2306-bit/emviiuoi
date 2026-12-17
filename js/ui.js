@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = arr => { const r = arr.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+  const _bags = {};
+  const pickFresh = (k, arr) => { if (!arr || !arr.length) return ""; if (!_bags[k] || !_bags[k].length) _bags[k] = shuffle(arr.map((_, i) => i)); return arr[_bags[k].pop()]; };
 
   const THEME_CORNERS = {
     "t-sakura":  ["#ff6e9c", `<path d="M6 50 L6 12 Q6 6 12 6 L50 6" fill="none" stroke="COL" stroke-width="1.8"/><circle cx="16" cy="16" r="3.5" fill="#ffd475" stroke="COL" stroke-width="1.2"/>`],
@@ -114,7 +116,7 @@
     else {
       EV.Audio.voice("giggle"); EV.Chars.Char.setTempExpr("smile_soft", 1.2);
       EV.Engine.applyDelta({aff:6, moo:8, xu:10}, {spamKey:"hs_" + loc.id});
-      say(pick(loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
+      say(pickFresh("hs_" + loc.id, loc.lines)); toast(`✨ Tại ${loc.name}: +6 💖 +10 🪙`);
     }
   }
 
@@ -232,7 +234,7 @@
     $("toolHud").classList.toggle("show", m === "bath" || m === "dry");
     EV.Chars.Char.setBathing(m === "bath");
     if (m === "bath") {
-      RT.bathSub = "rub"; RT.bathProg = 0; RT.brushProg = 0; RT.washProg = 0; RT.shampProg = 0;
+      RT.bathSub = "rub"; RT.bathProg = 0;
       $("toolHud").innerHTML = `<span>🫧 Chăm sóc trong phòng tắm</span><button class="tool-cta" id="bDoneBtn">🚿 Tắm xong</button>`;
       $("bDoneBtn").onclick = e => {
         e.stopPropagation(); EV.State.G.justBathed = true;
@@ -246,37 +248,48 @@
     }
   }
 
+  // ĐIỆN THOẠI MESSENGER: KHÔNG LẶP TIN NHẮN CŨ, MỐC GIỜ THỰC TẾ, TỰ CUỘN XUỐNG MỚI NHẤT!
+  function slotTimeStr(addMin = 0) {
+    const baseH = [8, 12, 16, 20][EV.State.G.timeSlot] || 8;
+    const m = (12 + addMin + Math.floor(Math.random() * 8)) % 60;
+    return `${String(baseH).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+  }
   function pushBongPhoneMsg() {
-    const G = EV.State.G, av = EV.Story.BONG_PHONE_CHATS.filter(p => G.lv >= p.min && G.lv <= p.max && !G.seenPhone.includes(p.id));
-    const pool = av.length ? av : EV.Story.BONG_PHONE_CHATS.filter(p => G.lv >= p.min && G.lv <= p.max);
-    if (!pool.length) return;
-    const p = pick(pool); G.pendingPhoneChat = p;
-    G.phoneMsgs.unshift({from:"Bông 💕", text:EV.Engine.fmtBong(p.q), time:`${8+G.timeSlot*4}:20`});
-    if (G.phoneMsgs.length > 25) G.phoneMsgs.pop();
+    const G = EV.State.G;
+    if (G.pendingPhoneChat) return; // Đang có tin chờ thì không đẩy chồng thêm!
+    const av = EV.Story.BONG_PHONE_CHATS.filter(p => G.lv >= p.min && G.lv <= p.max && !G.seenPhone.includes(p.id));
+    if (!av.length) return; // Đã nhắn hết tin của cấp này -> không lặp lại!
+    const p = pick(av); G.pendingPhoneChat = p;
+    G.phoneMsgs.push({from:"Bông 💕", text:EV.Engine.fmtBong(p.q), time:slotTimeStr(0)});
+    if (G.phoneMsgs.length > 30) G.phoneMsgs.shift();
     $("phoneDot").classList.add("on");
   }
   function pushNpcInboxMsg() {
-    const G = EV.State.G, av = EV.Story.NPC_INBOX.filter(m => !G.seenNpc.includes(m.id));
-    const m = pick(av.length ? av : EV.Story.NPC_INBOX);
-    G.trapMsg = m; $("phoneDot").classList.add("on");
-    toast(`📱 Tin nhắn mới từ ${m.from}`);
+    const G = EV.State.G;
+    if (G.trapMsg) return;
+    const av = EV.Story.NPC_INBOX.filter(m => !G.seenNpc.includes(m.id));
+    if (!av.length) return;
+    G.trapMsg = pick(av); $("phoneDot").classList.add("on");
+    toast(`📱 Tin nhắn mới từ ${G.trapMsg.from}`);
   }
   function openPhoneModal() {
     const G = EV.State.G; $("phoneDot").classList.remove("on");
-    if (!G.pendingPhoneChat) pushBongPhoneMsg();
     openModal("📱 Điện Thoại", ["Nhắn với Bông", `Hộp thư khác${G.trapMsg?" (1)":""}`], (body, idx) => {
       if (idx === 0) {
         const cur = G.pendingPhoneChat;
-        const logHtml = G.phoneMsgs.slice(0, 7).reverse().map(m => `<div class="msg-row ${m.from==="Bạn"?"me":"her"}"><div class="msg-b">${m.text}</div><div class="msg-t">${m.from} • ${m.time}</div></div>`).join("");
-        body.innerHTML = `<div class="chat-log" id="cLog">${logHtml}</div>${cur ? `<div class="info-card"><div class="info-tag">Bông vừa nhắn (⚡ 1 Lượt)</div><div class="info-desc">"${EV.Engine.fmtBong(cur.q)}"</div></div><div class="choice-col" id="phR"></div>` : `<button class="choice-btn" id="newPh" style="text-align:center">💬 Nhắn tin hỏi thăm Bông (⚡ 1 Lượt)</button>`}`;
+        const logHtml = G.phoneMsgs.slice(-14).map(m => `<div class="msg-row ${m.from==="Bạn"?"me":"her"}"><div class="msg-b">${m.text}</div><div class="msg-t">${m.from} • ${m.time}</div></div>`).join("");
+        const hasMore = EV.Story.BONG_PHONE_CHATS.some(p => G.lv >= p.min && G.lv <= p.max && !G.seenPhone.includes(p.id));
+        body.innerHTML = `<div class="chat-log" id="cLog">${logHtml}</div>${cur ? `<div class="info-card"><div class="info-tag">Trả lời Bông (⚡ 1 Lượt)</div><div class="info-desc">"${EV.Engine.fmtBong(cur.q)}"</div></div><div class="choice-col" id="phR"></div>` : (hasMore ? `<button class="choice-btn" id="newPh" style="text-align:center">💬 Chủ động nhắn hỏi thăm Bông</button>` : `<div class="info-card"><div class="info-desc">Bông đang bận chút việc riêng, lên cấp tiếp theo hoặc qua buổi mới em ấy sẽ nhắn thêm cho bạn nhé!</div></div>`)}`;
+        requestAnimationFrame(() => { const cl = $("cLog"); if (cl) cl.scrollTop = cl.scrollHeight; });
         if (cur) {
           shuffle([{...cur.good,t2:"good"},{...cur.mid,t2:"mid"},{...cur.bad,t2:"bad"}]).forEach(o => {
             const b = document.createElement("button"); b.className = "choice-btn"; b.textContent = EV.Engine.fmtPlayer(o.t);
             b.onclick = () => {
               if (!EV.Engine.useAP(1)) return;
               if (!G.seenPhone.includes(cur.id)) G.seenPhone.push(cur.id);
-              G.phoneMsgs.unshift({from:"Bạn", text:EV.Engine.fmtPlayer(o.t), time:`${8+G.timeSlot*4}:32`});
-              G.phoneMsgs.unshift({from:"Bông 💕", text:EV.Engine.fmtBong(o.r), time:`${8+G.timeSlot*4}:33`});
+              G.phoneMsgs.push({from:"Bạn", text:EV.Engine.fmtPlayer(o.t), time:slotTimeStr(3)});
+              G.phoneMsgs.push({from:"Bông 💕", text:EV.Engine.fmtBong(o.r), time:slotTimeStr(5)});
+              if (G.phoneMsgs.length > 30) G.phoneMsgs.splice(0, G.phoneMsgs.length - 30);
               G.pendingPhoneChat = null;
               if (o.t2 === "bad") { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, ang:24, hrt:16, jea:o.cause==="other_girl"?28:0, obs:10}, {cause:o.cause}); say(o.r); toast("💔 Bông không vui rồi!"); }
               else { EV.Engine.applyDelta({aff:o.aff, tru:o.tru, moo:o.moo, xu:15}); EV.Audio.voice("giggle"); say(o.r); toast(`💌 +${o.aff} 💖`); }
@@ -284,9 +297,11 @@
             };
             $("phR").appendChild(b);
           });
-        } else $("newPh").onclick = () => { pushBongPhoneMsg(); $("sheetTabs").children[0].click(); };
+        } else if ($("newPh")) {
+          $("newPh").onclick = () => { pushBongPhoneMsg(); $("sheetTabs").children[0].click(); };
+        }
       } else {
-        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn chờ nào.</div></div>`; return; }
+        if (!G.trapMsg) { body.innerHTML = `<div class="info-card"><div class="info-desc">Chưa có tin nhắn mới nào từ bạn bè hay NPC.</div></div>`; return; }
         const tr = G.trapMsg, ava = tr.npcId && tr.npcId !== "other" ? EV.Chars.npcPortraitSvg(tr.npcId) : "👤";
         body.innerHTML = `<div class="info-card" style="display:flex;gap:10px;align-items:center"><div class="iart">${ava}</div><div><div class="info-tag">${tr.from}</div><div class="info-desc">"${tr.text}"</div></div></div><div class="choice-col" id="npcRep"></div>`;
         tr.opts.forEach(o => {
@@ -508,9 +523,7 @@
           const runAfter = () => {
             EV.Engine.applyDelta({aff:o.aff||0, tru:o.tru||0, itm:o.itm||0, moo:o.moo||0, hrt:o.hrt||0, ang:o.ang||0, xu:o.xu||0}, o.cause?{cause:o.cause}:{});
             say(o.r);
-            if (ms.id === "ms_propose" && o.pass) {
-              setTimeout(() => EV.Engine.triggerEnding("te_wedding"), 1200);
-            }
+            if (ms.id === "ms_propose" && o.pass) setTimeout(() => EV.Engine.triggerEnding("te_wedding"), 1200);
           };
           if (o.cutscene) EV.Cutscene.playMilestoneCutscene(o.cutscene, runAfter);
           else runAfter();
@@ -527,20 +540,13 @@
         <svg viewBox="80 180 240 190" width="100%" height="145" style="border-radius:12px;background:radial-gradient(circle,#1e2445,#0a0c1a);margin-bottom:8px">${EV.Chars.chibiCoupleSvg(boyO.top, false)}</svg>
         <div class="info-desc">Kết thúc <b>Ngày ${G.day}</b> (Còn ${G.ap} lượt) · Thể lực Bông: <b>${Math.round(G.care.energy)}%</b>.<br>Hẹn gặp lại nhau vào sáng ngày mai nhé!</div>
       </div>
-      <div class="choice-col">
-        <button class="choice-btn" id="sleepBtn" style="text-align:center;border-color:var(--accent)">🌙 Chúc Bông ngủ ngon & Sang Ngày ${G.day+1}</button>
-      </div>`;
+      <div class="choice-col"><button class="choice-btn" id="sleepBtn" style="text-align:center;border-color:var(--accent)">🌙 Chúc Bông ngủ ngon & Sang Ngày ${G.day+1}</button></div>`;
       $("sleepBtn").onclick = () => {
         closeModal();
         const fb = $("fadeBlack");
         fb.innerHTML = `<div style="max-width:320px"><div style="font-size:2rem;margin-bottom:8px">🌙✨</div><div style="font-size:.9rem;line-height:1.6">"Ngủ ngon nhé Bông… mai gặp lại nhau sớm!"<br><i style="color:#ff94b8">Chuỗi chăm sóc: ${G.streak + 1} ngày</i></div></div>`;
         fb.classList.add("show");
-        setTimeout(() => {
-          EV.Engine.advanceDaySleep();
-          fb.classList.remove("show");
-          say("Chào buổi sáng {bCall}~ Hôm nay bên nhau vui nhé!");
-          checkMilestoneTriggers();
-        }, 1600);
+        setTimeout(() => { EV.Engine.advanceDaySleep(); fb.classList.remove("show"); say("Chào buổi sáng {bCall}~ Hôm nay bên nhau vui nhé!"); checkMilestoneTriggers(); }, 1600);
       };
     });
   }
@@ -556,12 +562,7 @@
           if (o.cost && G.coins < o.cost) { toast(`Cần ${o.cost} 🪙!`); return; }
           if (o.cost) { G.coins -= o.cost; EV.Audio.coin(); }
           closeModal();
-          if (o.bad) {
-            EV.Audio.horrorBoom(); E.applyDelta(o.eff);
-            toast("💢 Dỗ sai cách rồi!! Bông càng giận hơn!");
-            $("speechBox").textContent = E.fmtBong(o.fail);
-            return;
-          }
+          if (o.bad) { EV.Audio.horrorBoom(); E.applyDelta(o.eff); toast("💢 Dỗ sai cách rồi!! Bông càng giận hơn!"); $("speechBox").textContent = E.fmtBong(o.fail); return; }
           G.apologized = true; E.applyDelta(o.eff);
           if (G.stats.anger < 20 && G.stats.hurt < 25 && G.stats.jealousy < 40) { G.angerCause = null; EV.Audio.voice("giggle"); toast("💖 Bông đã nguôi giận!"); }
           say(o.ok);
@@ -610,15 +611,7 @@
     });
   }
 
-  function showEndingCard(endObj) {
-    const scr = $("endingScreen"), man = EV.Engine.Save.getManualMeta();
-    const isGood = endObj.type === "good" || endObj.type === "true";
-    scr.style.background = isGood ? "radial-gradient(circle at 50% 35%,#4a122e 0%,#14040d 85%)" : "radial-gradient(circle at 50% 35%,#221b2b 0%,#08070d 85%)";
-    scr.innerHTML = `<div style="height:20px"></div><div class="end-box" style="border-color:${isGood?"#ff7aa8":"rgba(180,190,220,.4)"}"><div class="end-title" style="color:${isGood?"#ff94b8":"#d0dcf0"}">${endObj.title}</div><div class="end-desc">${endObj.desc}</div><div class="choice-col"><button class="choice-btn" id="eRs" style="text-align:center">↺ Chơi lại từ đầu</button>${man?`<button class="choice-btn" id="eLd" style="text-align:center">📂 Quay lại Lưu Thủ Công (Lv.${man.lv})</button>`:""}</div></div>`;
-    scr.classList.add("show");
-    $("eRs").onclick = () => { EV.Audio.stopHeartbeat(); scr.classList.remove("show"); EV.Engine.Save.resetCurrent(); bootSync(); };
-    if ($("eLd")) $("eLd").onclick = () => { EV.Audio.stopHeartbeat(); scr.classList.remove("show"); EV.Engine.Save.loadManual(); bootSync(); };
-  }
+  function showEndingCard(endObj) { EV.Cutscene.showAnimatedEnding(endObj); }
 
   function takePolaroidPhoto() {
     EV.Audio.snap(); const G = EV.State.G, loc = EV.World.LOCATIONS.find(x => x.id === G.location) || EV.World.LOCATIONS[0];
@@ -665,6 +658,7 @@
   window.addEventListener("resize", resizeFx); resizeFx();
   function spawnFX(x, y, type = "heart") { fxList.push({x,y,type,vx:(Math.random()-.5)*2.1,vy:-(.9+Math.random()*2),s:7+Math.random()*6,a:.95,d:.016,c:type==="bubble"?"#cceeff":pick(["#ff4d7d","#ff7aa8","#ff9ec2"])}); }
 
+  // CHẠM / XOA 17 VÙNG KHÔNG LẶP THOẠI
   function handleTouch(cx, cy, isRub = false) {
     const G = EV.State.G, Char = EV.Chars.Char, hit = Char.hitTest(cx, cy), r = $("stage").getBoundingClientRect(), fx = cx - r.left, fy = cy - r.top;
     if (hit.z === "air") return;
@@ -680,11 +674,14 @@
       for (let i = 0; i < 4; i++) spawnFX(fx + (Math.random() * 20 - 10), fy, "heart");
       EV.Engine.applyDelta({aff:6, moo:8, xu:5}, {spamKey:"tickle"}); return;
     }
+    const tier = G.lv <= 2 ? "low" : (G.lv <= 6 ? "mid" : "high");
+    const bank = EV.Story.TOUCH_LINES[hit.z] || EV.Story.TOUCH_LINES.cheek;
+    const pool = bank[tier] || bank.high || bank.mid || bank.low;
     EV.Audio.touch(true); EV.Audio.voice(hit.z==="ear"||hit.z==="neck"?"giggle":"hm");
     Char.setTempExpr("smile_soft", 1.0);
     for (let i = 0; i < 3; i++) spawnFX(fx + (Math.random() * 20 - 10), fy, "heart");
     EV.Engine.applyDelta({aff:5, tru:2, itm:2, moo:4, bl:0, xu:4}, {spamKey:"pet_"+hit.z});
-    say(hit.z==="crown" ? "Xoa đầu thế này thích ghê á~" : (hit.z==="cheek" ? "Má bánh bao mềm lắm đúng không~" : "Ưm… tay {bCall} ấm thật đấy~"));
+    say(pickFresh("tl_" + hit.z + "_" + tier, pool));
   }
 
   function handleKiss(cx, cy, isHold = false) {
@@ -697,7 +694,7 @@
     G.kissCount++; EV.Audio.kiss(isHold); EV.Audio.voice(isHold?"sighDeep":"ah"); Char.setTempExpr("lightKiss", 1.1); Char.stampKiss(hit);
     for (let i = 0; i < (isHold?8:4); i++) spawnFX(fx + (Math.random() * 24 - 12), fy, "heart");
     EV.Engine.applyDelta({aff:isHold?12:7, itm:isHold?8:4, bl:18, moo:6, xu:8}, {spamKey:"kiss_"+hit.z});
-    say(isHold ? "Ưm… ha~ anh hôn sâu quá… tim em đập loạn mất rồi…" : "Chụt~ tự dưng hôn làm người ta ngại quá đi~");
+    say(isHold ? pickFresh("kh", ["Ưm… ha~ anh hôn sâu quá… tim em đập loạn mất rồi…","Ha~ môi anh ấm quá, chân em nhũn ra luôn rồi…","Ưm… đừng rời ra vội, hôn em thêm chút nữa đi…"]) : pickFresh("kl", ["Chụt~ tự dưng hôn làm người ta ngại quá đi~","Á… hôn bất ngờ thế tim hẫng một nhịp rồi nè!","Hôn bên kia nữa cho đều đi anh hư~"]));
   }
 
   function triggerSpontaneousChat() {
@@ -847,10 +844,8 @@
 
     if (RT.tempTimer > 0) { RT.tempTimer -= dt; if (RT.tempTimer <= 0) { RT.tempExpr = null; EV.Chars.Char.renderExpr(RT.expr, false); } }
     if (RT.earFlare > 0) { RT.earFlare = Math.max(0, RT.earFlare - dt * .6); EV.Chars.Char.applyBlush(); }
-    // NGỪNG TƯƠNG TÁC 4 GIÂY: ĐỘ ĐỎ MẶT & TRẠNG THÁI NGẠI TỰ DỊU VỀ BÌNH THƯỜNG
     if (G.blush > 0 && (now - RT.lastTouchAt) > 4000) {
-      G.blush = Math.max(0, G.blush - dt * 12);
-      EV.Chars.Char.applyBlush();
+      G.blush = Math.max(0, G.blush - dt * 12); EV.Chars.Char.applyBlush();
       if (G.blush < 42 && G.moodState === "shy") { EV.Engine.resolveMood(false); refreshUI(); }
     }
 
